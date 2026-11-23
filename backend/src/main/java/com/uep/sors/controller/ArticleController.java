@@ -24,8 +24,8 @@ public class ArticleController {
     @GetMapping("/{id}")
     public ResponseEntity<Article> getArticleById(@PathVariable Long id) {
         return articleService.getArticleById(id)
-            .map(ResponseEntity::ok)
-            .orElse(ResponseEntity.notFound().build());
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
     }
 
     @GetMapping("/category/{category}")
@@ -39,20 +39,20 @@ public class ArticleController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('PIO', 'EDITOR', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('PIO', 'EDITOR_IN_CHIEF', 'ADMIN')")
     public Article createArticle(@RequestBody Article article) {
         return articleService.createArticle(article);
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('PIO', 'EDITOR', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('PIO', 'EDITOR_IN_CHIEF', 'ADMIN')")
     public ResponseEntity<Article> updateArticle(@PathVariable Long id,
-                                                  @RequestBody Article article) {
+            @RequestBody Article article) {
         return ResponseEntity.ok(articleService.updateArticle(id, article));
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('PIO', 'EDITOR', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('PIO', 'EDITOR_IN_CHIEF', 'ADMIN')")
     public ResponseEntity<Void> deleteArticle(@PathVariable Long id) {
         articleService.deleteArticle(id);
         return ResponseEntity.noContent().build();

@@ -28,49 +28,49 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-            .csrf(csrf -> csrf.disable())
-            .sessionManagement(session -> session
-                .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(auth -> auth
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(session -> session
+                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
 
-                // ─── Allow CORS preflight for all routes ───
-                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        // ─── Allow CORS preflight for all routes ───
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/articles/**", "/api/events/**").permitAll()
 
-                // ─── Public endpoints (no token needed) ───
-                .requestMatchers(
-                    "/",
-                    "/*.html",
-                    "/*.js",
-                    "/*.css",
-                    "/imgs/**",
-                    "/api/auth/register",
-                    "/api/auth/verify-register",
-                    "/api/auth/login",
-                    "/api/auth/verify-login",
-                    "/api/auth/guest",
-                    "/api/auth/resend-otp",
-                    "/api/health",
-                    "/api/organizations/**",
-                    "/h2-console/**"
-                ).permitAll()
-                .requestMatchers(
-                    "/organizations/**",
-                    "/events/**",
-                    "/regulations/**"
-                ).hasAnyRole("GUEST", "STUDENT", "ADMIN", "PIO", "EDITOR_IN_CHIEF")
-                .requestMatchers(
-                    "/apply/**",
-                    "/dashboard/**"
-                ).hasAnyRole("STUDENT", "ADMIN", "PIO", "EDITOR_IN_CHIEF")
+                        // ─── Public endpoints (no token needed) ───
+                        .requestMatchers(
+                                "/",
+                                "/*.html",
+                                "/*.js",
+                                "/*.css",
+                                "/imgs/**",
+                                "/api/auth/register",
+                                "/api/auth/verify-register",
+                                "/api/auth/login",
+                                "/api/auth/verify-login",
+                                "/api/auth/guest",
+                                "/api/auth/resend-otp",
+                                "/api/health",
+                                "/api/organizations/**",
+                                "/h2-console/**")
+                        .permitAll()
+                        .requestMatchers(
+                                "/organizations/**",
+                                "/events/**",
+                                "/regulations/**")
+                        .hasAnyRole("GUEST", "STUDENT", "ADMIN", "PIO", "EDITOR_IN_CHIEF")
+                        .requestMatchers(
+                                "/apply/**",
+                                "/dashboard/**")
+                        .hasAnyRole("STUDENT", "ADMIN", "PIO", "EDITOR_IN_CHIEF")
 
-                // ─── Editor in Chief only ──────────────────
-                .requestMatchers("/api/auth/create-pio")
-                    .hasRole("EDITOR_IN_CHIEF")
-                .anyRequest().authenticated()
-            )
-            .headers(headers -> headers.frameOptions(frame -> frame.disable()))
-            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+                        // ─── Editor in Chief only ──────────────────
+                        .requestMatchers("/api/auth/create-pio")
+                        .hasRole("EDITOR_IN_CHIEF")
+                        .anyRequest().authenticated())
+                .headers(headers -> headers.frameOptions(frame -> frame.disable()))
+                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
@@ -78,7 +78,8 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("https://fluffy-froyo-75f850.netlify.app"));
+        config.setAllowedOrigins(
+                List.of("https://fluffy-froyo-75f850.netlify.app", "http://localhost:3000", "http://127.0.0.1:3000"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(false);
