@@ -21,6 +21,11 @@ public class ArticleController {
         return articleService.getAllArticles();
     }
 
+    @GetMapping("/search")
+    public List<Article> searchArticles(@RequestParam(name = "q", required = false) String q) {
+        return articleService.searchArticles(q);
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<Article> getArticleById(@PathVariable Long id) {
         return articleService.getArticleById(id)

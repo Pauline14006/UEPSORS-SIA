@@ -29,6 +29,14 @@ public class ArticleService {
         return articleRepository.findByOrganizationId(organizationId);
     }
 
+    public List<Article> searchArticles(String query) {
+        if (query == null || query.trim().isEmpty()) {
+            return articleRepository.findAllByOrderByCreatedAtDesc();
+        }
+        String q = query.trim();
+        return articleRepository.findByTitleContainingIgnoreCaseOrContentContainingIgnoreCase(q, q);
+    }
+
     public Article createArticle(Article article) {
         return articleRepository.save(article);
     }

@@ -10,4 +10,5 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
     List<Article> findByCategory(String category);
     List<Article> findByOrganizationId(Long organizationId);
     List<Article> findAllByOrderByCreatedAtDesc();
+    List<Article> findByTitleContainingIgnoreCaseOrContentContainingIgnoreCase(String title, String content);
 }
