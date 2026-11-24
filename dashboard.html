@@ -6,7 +6,6 @@
   <title>UEP SORS — Home</title>
   <link rel="stylesheet" href="styles.css">
   <style>
-    /* Page-specific styles only */
     body { background: #f5f5f5; }
 
     .hero {
@@ -70,7 +69,6 @@
       color: var(--navy);
     }
 
-    /* Recent Events Section */
     .recent-events {
       padding: 80px 0;
       background: var(--white);
@@ -105,7 +103,6 @@
       white-space: nowrap;
     }
 
-    /* Mission Section */
     .mission-section {
       background: var(--navy);
       color: var(--white);
@@ -139,7 +136,6 @@
       object-fit: contain;
     }
 
-    /* CTA Section */
     .cta-section {
       padding: 120px 32px;
       background: var(--gray-bg);
@@ -184,7 +180,6 @@
 </head>
 <body>
 
-<!-- NAVBAR -->
 <header class="site-header">
   <nav class="navbar">
     <a href="dashboard.html" class="nav-logo">
@@ -199,7 +194,6 @@
   </nav>
 </header>
 
-<!-- HERO -->
 <section class="hero">
   <div class="hero-content">
     <h1>Kasaysayan sa UEP: 400+<br>estudyante nakilahok sa<br>'Walkout Against Corruption'</h1>
@@ -208,7 +202,6 @@
   </div>
 </section>
 
-<!-- RECENT EVENTS -->
 <section class="recent-events">
   <div class="section-header">
     <div class="yellow-line-left"></div>
@@ -220,77 +213,12 @@
     <div class="scroll-arrow left-arrow">&#10094;</div>
     <div class="scroll-arrow right-arrow">&#10095;</div>
 
-    <div class="events-container">
-      <a href="event1.html" class="event-card-link">
-        <div class="event-card">
-          <img src="imgs/event1.jpg" alt="Event 1">
-          <div class="event-content">
-            <h3>Kasaysayan sa UEP: 400+ estudyante nakilahok sa 'Walkout Against Corruption'</h3>
-            <div class="date-line"></div>
-            <span>November 17, 2025</span>
-          </div>
-        </div>
-      </a>
-
-      <a href="event22.html" class="event-card-link">
-        <div class="event-card">
-          <img src="imgs/eventv2.png" alt="Event 2">
-          <div class="event-content">
-            <h3>UEP BALANGAW attends KATADUNGAN 2025 — Leadership in Motion</h3>
-            <div class="date-line"></div>
-            <span>November 04, 2025</span>
-          </div>
-        </div>
-      </a>
-
-      <a href="event.html" class="event-card-link">
-        <div class="event-card">
-          <img src="imgs/event3.jpg" alt="Event 3">
-          <div class="event-content">
-            <h3>USC, CSC PIOs joins 4th Pagsubay: A Journalism Skills Training</h3>
-            <div class="date-line"></div>
-            <span>October 30, 2025</span>
-          </div>
-        </div>
-      </a>
-
-      <a href="event1.html" class="event-card-link">
-        <div class="event-card">
-          <img src="imgs/event1.jpg" alt="Event 1">
-          <div class="event-content">
-            <h3>Kasaysayan sa UEP: 400+ estudyante nakilahok sa 'Walkout Against Corruption'</h3>
-            <div class="date-line"></div>
-            <span>November 17, 2025</span>
-          </div>
-        </div>
-      </a>
-
-      <a href="event22.html" class="event-card-link">
-        <div class="event-card">
-          <img src="imgs/eventv2.png" alt="Event 2">
-          <div class="event-content">
-            <h3>UEP BALANGAW attends KATADUNGAN 2025 — Leadership in Motion</h3>
-            <div class="date-line"></div>
-            <span>November 04, 2025</span>
-          </div>
-        </div>
-      </a>
-
-      <a href="event.html" class="event-card-link">
-        <div class="event-card">
-          <img src="imgs/event3.jpg" alt="Event 3">
-          <div class="event-content">
-            <h3>USC, CSC PIOs joins 4th Pagsubay: A Journalism Skills Training</h3>
-            <div class="date-line"></div>
-            <span>October 30, 2025</span>
-          </div>
-        </div>
-      </a>
+    <div class="events-container" id="events-container">
+      <p style="padding:0 32px;">Loading articles...</p>
     </div>
   </div>
 </section>
 
-<!-- MISSION -->
 <section class="mission-section">
   <div class="mission-container">
     <div class="mission-text">
@@ -302,13 +230,11 @@
   </div>
 </section>
 
-<!-- CTA -->
 <section class="cta-section">
   <h2>WANT TO JOIN AN ORGANIZATION?</h2>
   <a href="org.html" class="btn-cta">VIEW MORE</a>
 </section>
 
-<!-- FOOTER -->
 <footer>
   <div class="footer-inner">
     <div class="footer-brand">
@@ -337,34 +263,44 @@
 <script src="sors.js"></script>
 <script>
   window.addEventListener('DOMContentLoaded', async () => {
+    const container = document.getElementById('events-container');
+    if (!container) return;
+
+    const esc = (value) => String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
     try {
       const res = await fetch(`${SORS_CONFIG.API_BASE}/articles`);
-      if (!res.ok) return;
+      if (!res.ok) throw new Error('HTTP ' + res.status);
       const articles = await res.json();
-      if (!Array.isArray(articles) || articles.length === 0) return;
 
-      const container = document.querySelector('.events-container');
-      if (!container) return;
+      if (!Array.isArray(articles) || articles.length === 0) {
+        container.innerHTML = '<p style="padding:0 32px;">No articles yet.</p>';
+        return;
+      }
 
       container.innerHTML = articles.slice(0, 6).map(article => `
-        <a href="orgdetails.html?id=${article.organizationId || ''}" class="event-card-link">
+        <a href="article.html?id=${encodeURIComponent(article.id)}" class="event-card-link">
           <div class="event-card">
-            <img src="${article.imageUrl || 'imgs/logo.png'}" alt="${article.title}" onerror="this.src='imgs/logo.png'">
+            <img src="${esc(article.imageUrl || 'imgs/logo.png')}" alt="${esc(article.title)}" onerror="this.src='imgs/logo.png'">
             <div class="event-content">
-              <h3>${article.title}</h3>
+              <h3>${esc(article.title)}</h3>
               <div class="date-line"></div>
-              <span>${new Date(article.createdAt || article.publishedAt || Date.now()).toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric' })}</span>
+              <span>${esc(new Date(article.createdAt || article.publishedAt || Date.now()).toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric' }))}</span>
             </div>
           </div>
         </a>
       `).join('');
     } catch (e) {
       console.error('Failed to load articles', e);
+      container.innerHTML = '<p style="padding:0 32px;">Unable to load articles right now.</p>';
     }
   });
 </script>
 
 </body>
 </html>
-
-
