@@ -239,7 +239,7 @@
 <section class="recent-events">
   <div class="section-header">
     <div class="yellow-line-left"></div>
-    <h2>RECENT EVENTS</h2>
+    <h2>RECENT ARTICLES</h2>
     <div class="yellow-line-right"></div>
   </div>
 
@@ -318,13 +318,14 @@
       container.innerHTML = '<p style="padding:0 32px;">' + esc(text) + '</p>';
     };
 
-    const render = (articles, emptyText) => {
+    const render = (articles, emptyText, isSearch) => {
       if (!Array.isArray(articles) || articles.length === 0) {
         showMessage(emptyText);
         return;
       }
 
-      container.innerHTML = articles.slice(0, 6).map(article => `
+      const list = isSearch ? articles : articles.slice(0, 6);
+container.innerHTML = list.map(article => `
         <a href="article.html?id=${encodeURIComponent(article.id)}" class="event-card-link">
           <div class="event-card">
             <img src="${esc(article.imageUrl || 'imgs/logo.png')}" alt="${esc(article.title)}" onerror="this.src='imgs/logo.png'">
@@ -349,7 +350,7 @@
         const res = await fetch(url);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const articles = await res.json();
-        render(articles, query ? 'No articles found.' : 'No articles yet.');
+        render(articles, query ? 'No articles found.' : 'No articles yet.', Boolean(query));
       } catch (e) {
         console.error('Failed to load articles', e);
         showMessage(query ? 'Search is not available right now.' : 'Unable to load articles right now.');

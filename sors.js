@@ -110,36 +110,24 @@ document.addEventListener('DOMContentLoaded', function() {
     const role = localStorage.getItem('sors_role') || '';
 
     let navLinks = '';
-    if (role === 'ROLE_PIO' || role === 'PIO') {
-  navLinks = `
-    <a href="pio-dashboard.html" style="
+    const linkStyle = `
       font-family:'Poppins',sans-serif; font-size:12px; font-weight:600;
       color:#131045; text-decoration:none; padding:5px 14px;
       border:1px solid #e2e2e8; border-radius:50px; transition:all 0.2s;
-    ">My Org</a>
-    <a href="post-article.html" style="
-      font-family:'Poppins',sans-serif; font-size:12px; font-weight:600;
-      color:#131045; text-decoration:none; padding:5px 14px;
-      border:1px solid #e2e2e8; border-radius:50px; transition:all 0.2s;
-    ">Post Article</a>
-  `;
-} else if (role === 'ROLE_EDITOR_IN_CHIEF' || role === 'EDITOR_IN_CHIEF') {
-  navLinks = `
-    <a href="post-article.html" style="
-      font-family:'Poppins',sans-serif; font-size:12px; font-weight:600;
-      color:#131045; text-decoration:none; padding:5px 14px;
-      border:1px solid #e2e2e8; border-radius:50px; transition:all 0.2s;
-    ">Post Article</a>
-  `;
-} else {
-  navLinks = `
-    <a href="apphistory.html" style="
-      font-family:'Poppins',sans-serif; font-size:12px; font-weight:600;
-      color:#131045; text-decoration:none; padding:5px 14px;
-      border:1px solid #e2e2e8; border-radius:50px; transition:all 0.2s;
-    ">My Applications</a>
-  `;
-}
+    `;
+
+    if (role === 'ROLE_ADMIN' || role === 'ADMIN') {
+      navLinks = `<a href="adminreg.html" style="${linkStyle}">Applications</a>`;
+    } else if (role === 'ROLE_PIO' || role === 'PIO') {
+      navLinks = `
+        <a href="pio-dashboard.html" style="${linkStyle}">My Org</a>
+        <a href="post-article.html" style="${linkStyle}">Post Article</a>
+      `;
+    } else if (role === 'ROLE_EDITOR_IN_CHIEF' || role === 'EDITOR_IN_CHIEF') {
+      navLinks = `<a href="post-article.html" style="${linkStyle}">Post Article</a>`;
+    } else {
+      navLinks = `<a href="apphistory.html" style="${linkStyle}">My Applications</a>`;
+    }
 
 indicator.innerHTML = `
   <span style="color:#131045;">👤 ${fullName}</span>
