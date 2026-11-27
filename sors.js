@@ -16,6 +16,13 @@ function isStudent() {
   return getUser() === 'student';
 }
 
+// Gumagawa ng login link na may ?redirect= para bumalik sa kasalukuyang page
+function loginUrl() {
+  const page = window.location.pathname.split('/').pop() || 'dashboard.html';
+  if (page === 'login.html' || page === 'signup.html') return 'login.html';
+  return 'login.html?redirect=' + encodeURIComponent(page + window.location.search);
+}
+
 // ── Guest Gate ──
 // Call this on pages that require login (apphistory, register)
 function requireLogin(redirectMsg) {
@@ -55,8 +62,8 @@ function showGuestModal(message) {
           font-family:'Poppins',sans-serif; font-size:14px; font-weight:600;
           color:#131045; background:#f7f7f9; border:2px solid #e2e2e8;
           border-radius:50px; padding:11px 24px; cursor:pointer;
-        ">Stay as Guest</button>
-        <a href="login.html" style="
+                ">Maybe Later</button>
+        <a href="${loginUrl()}" style="
           font-family:'Poppins',sans-serif; font-size:14px; font-weight:700;
           color:#131045; background:#FFD700; border:none;
           border-radius:50px; padding:11px 24px; cursor:pointer;
@@ -98,7 +105,7 @@ document.addEventListener('DOMContentLoaded', function() {
   if (isGuest()) {
     indicator.innerHTML = `
       <span style="color:#666;">Browsing as Guest</span>
-      <a href="login.html" style="
+      <a href="${loginUrl()}" style="
         background:#FFD700; color:#131045; border-radius:50px;
         padding:6px 16px; text-decoration:none; font-weight:700;
         font-size:12px; transition:background 0.2s;

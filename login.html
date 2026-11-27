@@ -199,7 +199,7 @@
 
     .login-footer-text {
       text-align: center;
-      margin-top: 4px;
+      margin-top: 20px;
       font-size: 13px;
       color: var(--text-muted);
     }
@@ -264,13 +264,7 @@
 
       <button class="login-btn" onclick="loginAsStudent()">Sign In</button>
 
-      <div style="display:flex;align-items:center;gap:12px;margin:20px 0 12px;">
-        <div style="flex:1;height:1px;background:#e2e2e8;"></div>
-        <span style="font-size:12px;color:#666;">or</span>
-        <div style="flex:1;height:1px;background:#e2e2e8;"></div>
-      </div>
 
-      <a href="dashboard.html" class="guest-btn" onclick="localStorage.setItem('sors_user','guest')">Continue as Guest</a>
 
       <p class="login-footer-text">
         Interested in joining? <a href="signup.html">Create a profile</a>.
@@ -281,6 +275,23 @@
   <script src="config.js"></script>
 <script src="sors.js"></script>
   <script>
+         function goAfterLogin(role) {
+      const redirect = new URLSearchParams(window.location.search).get('redirect');
+      const isStudent = role === 'ROLE_STUDENT' || role === 'STUDENT';
+      if (isStudent && redirect && /^[A-Za-z0-9_-]+\.html(\?[^\s]*)?$/.test(redirect)) {
+        window.location.href = redirect;
+        return;
+      }
+      if (role === 'ROLE_ADMIN' || role === 'ADMIN') {
+        window.location.href = 'adminreg.html';
+      } else if (role === 'ROLE_PIO' || role === 'PIO') {
+        window.location.href = 'pio-dashboard.html';
+      } else if (role === 'ROLE_EDITOR_IN_CHIEF' || role === 'EDITOR_IN_CHIEF') {
+        window.location.href = 'post-article.html';
+      } else {
+        window.location.href = 'dashboard.html';
+      }
+    }
     async function loginAsStudent() {
       const studentId = document.getElementById('studentId').value.trim();
       const password = document.getElementById('password').value.trim();
@@ -319,15 +330,7 @@
           localStorage.setItem('sors_token', data.token);
           localStorage.setItem('sors_role', role);
 
-          if (role === 'ROLE_ADMIN' || role === 'ADMIN') {
-            window.location.href = 'adminreg.html';
-          } else if (role === 'ROLE_PIO' || role === 'PIO') {
-            window.location.href = 'pio-dashboard.html';
-          } else if (role === 'ROLE_EDITOR_IN_CHIEF' || role === 'EDITOR_IN_CHIEF') {
-            window.location.href = 'post-article.html';
-          } else {
-            window.location.href = 'dashboard.html';
-          }
+                   goAfterLogin(role);
           return;
         }
 
@@ -425,18 +428,9 @@
         localStorage.setItem('sors_token', data.token);
         localStorage.setItem('sors_role', role);
         localStorage.removeItem('sors_pending_email');
-        localStorage.removeItem('sors_pending_studentId');
+               localStorage.removeItem('sors_pending_studentId');
 
-        if (role === 'ROLE_ADMIN' || role === 'ADMIN') {
-          window.location.href = 'adminreg.html';
-        } else if (role === 'ROLE_PIO' || role === 'PIO') {
-          window.location.href = 'pio-dashboard.html';
-        } else if (role === 'ROLE_EDITOR_IN_CHIEF' || role === 'EDITOR_IN_CHIEF') {
-          window.location.href = 'post-article.html';
-        } else {
-          window.location.href = 'dashboard.html';
-        }
-        
+        goAfterLogin(role);
 
       } catch (err) {
         alert('Could not connect to the server.');

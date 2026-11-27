@@ -1,5 +1,5 @@
 package com.uep.sors.controller;
- 
+
 import com.uep.sors.dto.*;
 import com.uep.sors.service.AuthService;
 import lombok.RequiredArgsConstructor;
@@ -7,14 +7,14 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.Map;
- 
+
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
 @CrossOrigin(origins = "*")
 public class AuthController {
     private final AuthService authService;
- 
+
     // ─── Register Step 1 ───────────────────────────────────
     @PostMapping("/register")
     public ResponseEntity<?> register(@RequestBody RegisterRequest request) {
@@ -25,7 +25,7 @@ public class AuthController {
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", e.getMessage()));
         }
     }
- 
+
     // ─── Register Step 2 — Verify OTP ──────────────────────
     @PostMapping("/verify-register")
     public ResponseEntity<?> verifyRegister(@RequestBody VerifyOtpRequest request) {
@@ -36,7 +36,7 @@ public class AuthController {
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", e.getMessage()));
         }
     }
- 
+
     // ─── Login Step 1 ──────────────────────────────────────
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest request) {
@@ -63,7 +63,7 @@ public class AuthController {
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", e.getMessage()));
         }
     }
- 
+
     // ─── Login Step 2 — Verify OTP ─────────────────────────
     @PostMapping("/verify-login")
     public ResponseEntity<?> verifyLogin(@RequestBody VerifyOtpRequest request) {
@@ -74,7 +74,7 @@ public class AuthController {
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", e.getMessage()));
         }
     }
- 
+
     // ─── Guest Login ───────────────────────────────────────
     @PostMapping("/guest")
     public ResponseEntity<?> guestLogin() {
@@ -85,7 +85,7 @@ public class AuthController {
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", e.getMessage()));
         }
     }
- 
+
     // ─── Resend OTP ────────────────────────────────────────
     @PostMapping("/resend-otp")
     public ResponseEntity<?> resendOtp(@RequestBody Map<String, String> body) {
@@ -96,10 +96,10 @@ public class AuthController {
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", e.getMessage()));
         }
     }
- 
+
     // ─── Create PIO (Editor in Chief only) ─────────────────
     @PostMapping("/create-pio")
-    @PreAuthorize("hasRole('EDITOR_IN_CHIEF')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> createPio(@RequestBody CreatePioRequest request) {
         try {
             String message = authService.createPio(request);

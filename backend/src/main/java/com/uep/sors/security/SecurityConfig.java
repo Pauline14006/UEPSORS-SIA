@@ -67,7 +67,7 @@ public class SecurityConfig {
 
                         // ─── Editor in Chief only ──────────────────
                         .requestMatchers("/api/auth/create-pio")
-                        .hasRole("EDITOR_IN_CHIEF")
+                        .hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .headers(headers -> headers.frameOptions(frame -> frame.disable()))
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
