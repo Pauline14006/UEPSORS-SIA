@@ -11,7 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
+import org.springframework.security.access.prepost.PreAuthorize;
 import java.util.List;
 
 @RestController
@@ -23,6 +23,7 @@ public class ApplicationController {
 
     private final ApplicationService applicationService;
 
+    @PreAuthorize("hasRole('STUDENT')")
     @PostMapping
     public ResponseEntity<ApiResponse<Application>> submitApplication(
             @Valid @RequestBody ApplicationSubmissionDTO dto) {
@@ -32,12 +33,14 @@ public class ApplicationController {
                 .body(new ApiResponse<>(true, "Application submitted successfully", application));
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN', 'PIO')")
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<Application>> getApplicationById(@PathVariable Long id) {
         Application application = applicationService.getApplicationById(id);
         return ResponseEntity.ok(new ApiResponse<>(true, "Application retrieved successfully", application));
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN', 'PIO')")
     @GetMapping("/organization/{organizationId}")
     public ResponseEntity<ApiResponse<List<Application>>> getApplicationsByOrganization(
             @PathVariable Long organizationId) {
@@ -46,6 +49,7 @@ public class ApplicationController {
         return ResponseEntity.ok(new ApiResponse<>(true, "Applications retrieved successfully", applications));
     }
 
+    @PreAuthorize("hasAnyRole('STUDENT', 'ADMIN')")
     @GetMapping("/student/{studentNumber}")
     public ResponseEntity<ApiResponse<List<Application>>> getApplicationsByStudent(
             @PathVariable String studentNumber) {
@@ -54,12 +58,14 @@ public class ApplicationController {
         return ResponseEntity.ok(new ApiResponse<>(true, "Applications retrieved successfully", applications));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Object>> deleteApplication(@PathVariable Long id) {
         applicationService.deleteApplication(id);
         return ResponseEntity.ok(new ApiResponse<>(true, "Application deleted successfully"));
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN', 'PIO')")
     @PutMapping("/{id}/approve")
     public ResponseEntity<ApiResponse<Application>> approveApplication(
             @PathVariable Long id,
@@ -69,6 +75,7 @@ public class ApplicationController {
         return ResponseEntity.ok(new ApiResponse<>(true, "Application approved successfully", application));
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN', 'PIO')")
     @PutMapping("/{id}/reject")
     public ResponseEntity<ApiResponse<Application>> rejectApplication(
             @PathVariable Long id,

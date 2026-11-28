@@ -11,6 +11,7 @@ import com.uep.sors.security.JwtService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Value;
 
 import java.time.LocalDateTime;
 import java.util.Random;
@@ -32,6 +33,19 @@ public class AuthService {
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
+
+    @Value("${DEMO_SKIP_OTP_EMAILS:}")
+    private String demoSkipOtpEmails;
+
+    private boolean isDemoNoOtp(String email) {
+        if (demoSkipOtpEmails == null || demoSkipOtpEmails.isBlank())
+            return false;
+        for (String e : demoSkipOtpEmails.split(",")) {
+            if (e.trim().equalsIgnoreCase(email))
+                return true;
+        }
+        return false;
+    }
 
     // ─── Password Validation ───────────────────────────────
     private void validatePassword(String password) {
@@ -183,23 +197,21 @@ public class AuthService {
         if (user.getRole() == Role.ADMIN) {
             String token = jwtService.generateToken(user.getEmail(), user.getRole().name(), user.getOrganizationId());
             return Map.of(
-                "message", "Admin login successful.",
-                "email", user.getEmail(),
-                "isAdmin", "true",
-                "token", token
-            );
+                    "message", "Admin login successful.",
+                    "email", user.getEmail(),
+                    "isAdmin", "true",
+                    "token", token);
         }
 
         // Skip OTP if 2FA is disabled globally
-        if (!TWO_FA_ENABLED) {
+        if (!TWO_FA_ENABLED || isDemoNoOtp(user.getEmail())) {
             String token = jwtService.generateToken(user.getEmail(), user.getRole().name(), user.getOrganizationId());
             return Map.of(
-                "message", "Login successful.",
-                "email", user.getEmail(),
-                "token", token,
-                "fullName", user.getFullName() != null ? user.getFullName() : "",
-                "studentId", user.getStudentId() != null ? user.getStudentId() : ""
-            );
+                    "message", "Login successful.",
+                    "email", user.getEmail(),
+                    "token", token,
+                    "fullName", user.getFullName() != null ? user.getFullName() : "",
+                    "studentId", user.getStudentId() != null ? user.getStudentId() : "");
         }
 
         saveAndSendOTP(user.getEmail(), OtpType.LOGIN);
@@ -229,8 +241,7 @@ public class AuthService {
                 user.getFullName(),
                 user.getEmail(),
                 user.getStudentId(),
-                user.getOrganizationId()
-        );
+                user.getOrganizationId());
     }
 
     // ─── GUEST Login ───────────────────────────────────────
@@ -243,8 +254,7 @@ public class AuthService {
                 "Guest",
                 null,
                 null,
-                null
-        );
+                null);
     }
 
     // ─── RESEND OTP ────────────────────────────────────────
