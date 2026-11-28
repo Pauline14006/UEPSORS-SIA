@@ -831,8 +831,19 @@ let adminToken = null;
 
 // ── On Load: Check if already logged in as admin ──
 window.addEventListener('DOMContentLoaded', () => {
-  const token = localStorage.getItem('sors_admin_token');
-  if (token && isAdminToken(token)) {
+  let token = localStorage.getItem('sors_admin_token');
+  if (!(token && isAdminToken(token))) {
+    // Gamitin ang token mula sa pangunahing login kung admin
+    const mainToken = localStorage.getItem('sors_token');
+    if (mainToken && isAdminToken(mainToken)) {
+      token = mainToken;
+      localStorage.setItem('sors_admin_token', mainToken);
+    } else {
+      token = null;
+    }
+  }
+
+  if (token) {
     adminToken = token;
     loadOrganizations();
   } else {
@@ -1007,9 +1018,8 @@ async function resendAdminOtp() {
 }
 
 function adminLogout() {
-  localStorage.removeItem('sors_admin_token');
   adminToken = null;
-  showAdminLogin();
+  logout();
 }
 
 // ── Load Organizations ──

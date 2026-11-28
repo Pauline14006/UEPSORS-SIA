@@ -1,0 +1,59 @@
+/* Sidebar (shared) — kusang ikinakarga ng sors.js */
+#sors-menu-toggle {
+  position: fixed; top: 14px; left: 10px; width: 36px; height: 36px;
+  border-radius: 50%; border: 2px solid #FFD700;
+  background: #131045; color: #FFD700;
+  font-size: 16px; line-height: 1; cursor: pointer; z-index: 10002;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+}
+#sors-menu-toggle:hover { background: #1f1a6b; }
+
+#sors-sidebar-overlay {
+  position: fixed; inset: 0; background: rgba(19,16,69,0.55);
+  opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 10000;
+}
+#sors-sidebar-overlay.open { opacity: 1; pointer-events: auto; }
+
+#sors-sidebar {
+  position: fixed; top: 0; left: 0; bottom: 0; width: 240px; max-width: 80vw;
+  background: #131045; color: #fff;
+  transform: translateX(-100%); transition: transform 0.25s;
+  z-index: 10001; display: flex; flex-direction: column;
+  padding: 72px 16px 20px; box-shadow: 8px 0 32px rgba(0,0,0,0.25);
+  box-sizing: border-box;
+}
+#sors-sidebar.open { transform: translateX(0); }
+
+.sors-sidebar-head {
+  padding-bottom: 16px; margin-bottom: 12px;
+  border-bottom: 1px solid rgba(255,215,0,0.3);
+}
+.sors-sidebar-name {
+  font-family: 'Poppins', sans-serif; font-size: 13px; font-weight: 600;
+  color: #FFD700; word-break: break-word;
+}
+
+#sors-sidebar nav { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+#sors-sidebar nav a {
+  font-family: 'Poppins', sans-serif; font-size: 14px; font-weight: 600;
+  color: #fff; text-decoration: none; padding: 11px 14px; border-radius: 10px;
+}
+#sors-sidebar nav a:hover { background: rgba(255,255,255,0.1); }
+#sors-sidebar nav a.active { background: #FFD700; color: #131045; }
+
+.sors-sidebar-logout {
+  font-family: 'Poppins', sans-serif; font-size: 13px; font-weight: 600;
+  background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.35);
+  border-radius: 50px; padding: 10px; cursor: pointer;
+}
+.sors-sidebar-logout:hover { background: rgba(255,255,255,0.1); }
+
+/* Para hindi matakpan ng button ang logo sa mga header */
+body.sors-has-menu .admin-navbar,
+body.sors-has-menu .role-navbar { padding-left: 64px; }
+
+@media (max-width: 1300px) {
+  body.sors-has-menu .navbar,
+  body.sors-has-menu .pio-navbar { padding-left: 64px; }
+}

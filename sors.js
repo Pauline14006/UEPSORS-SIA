@@ -86,23 +86,22 @@ function reactGated(articleId, type, btn) {
   react(articleId, type, btn);
 }
 
-// ── Navbar User Indicator ──
-// Adds a small indicator to navbar showing login status
+// ── Navbar User Indicator (guest) / Sidebar (naka-login) ──
 document.addEventListener('DOMContentLoaded', function() {
-  const navbar = document.querySelector('.navbar');
-  if (!navbar) return;
-
-  // Prevent duplicate indicators
-  if (document.getElementById('sors-user-indicator')) return;
-
-  const indicator = document.createElement('div');
-  indicator.id = 'sors-user-indicator';
-  indicator.style.cssText = `
-    display: flex; align-items: center; gap: 8px;
-    font-family: 'Poppins', sans-serif; font-size: 12px; font-weight: 600;
-  `;
+  const currentPage = window.location.pathname.split('/').pop();
+  if (currentPage === 'login.html' || currentPage === 'signup.html') return;
 
   if (isGuest()) {
+    const navbar = document.querySelector('.navbar');
+    if (!navbar) return;
+    if (document.getElementById('sors-user-indicator')) return;
+
+    const indicator = document.createElement('div');
+    indicator.id = 'sors-user-indicator';
+    indicator.style.cssText = `
+      display: flex; align-items: center; gap: 8px;
+      font-family: 'Poppins', sans-serif; font-size: 12px; font-weight: 600;
+    `;
     indicator.innerHTML = `
       <span style="color:#666;">Browsing as Guest</span>
       <a href="${loginUrl()}" style="
@@ -111,51 +110,97 @@ document.addEventListener('DOMContentLoaded', function() {
         font-size:12px; transition:background 0.2s;
       ">Sign In</a>
     `;
-  } else {
-    const studentNum = localStorage.getItem('sors_studentNumber') || '';
-    const fullName = localStorage.getItem('sors_fullName') || studentNum || 'UEP User';
-    const role = localStorage.getItem('sors_role') || '';
-
-    let navLinks = '';
-    const linkStyle = `
-      font-family:'Poppins',sans-serif; font-size:12px; font-weight:600;
-      color:#131045; text-decoration:none; padding:5px 14px;
-      border:1px solid #e2e2e8; border-radius:50px; transition:all 0.2s;
-    `;
-
-    if (role === 'ROLE_ADMIN' || role === 'ADMIN') {
-      navLinks = `<a href="adminreg.html" style="${linkStyle}">Applications</a>`;
-    } else if (role === 'ROLE_PIO' || role === 'PIO') {
-      navLinks = `
-        <a href="pio-dashboard.html" style="${linkStyle}">My Org</a>
-        <a href="post-article.html" style="${linkStyle}">Post Article</a>
-      `;
-    } else if (role === 'ROLE_EDITOR_IN_CHIEF' || role === 'EDITOR_IN_CHIEF') {
-      navLinks = `<a href="post-article.html" style="${linkStyle}">Post Article</a>`;
-    } else {
-      navLinks = `<a href="apphistory.html" style="${linkStyle}">My Applications</a>`;
-    }
-
-indicator.innerHTML = `
-  <span style="color:#131045;">👤 ${fullName}</span>
-  ${navLinks}
-  <button onclick="logout()" style="
-    background:transparent; color:#666; border:1px solid #e2e2e8;
-    border-radius:50px; padding:5px 14px; cursor:pointer;
-    font-family:'Poppins',sans-serif; font-size:12px; font-weight:600;
-    transition:all 0.2s;
-  ">Log Out</button>
-`;
+    navbar.appendChild(indicator);
+    return;
   }
 
-  navbar.appendChild(indicator);
+  // Naka-login: sidebar lang
+  const studentNum = localStorage.getItem('sors_studentNumber') || '';
+  const fullName = localStorage.getItem('sors_fullName') || studentNum || 'UEP User';
+  buildSidebar(fullName);
 });
 
 // ── Logout ──
 function logout() {
-  localStorage.removeItem('sors_user');
-  localStorage.removeItem('sors_studentNumber');
-  localStorage.removeItem('sors_token');
-  localStorage.removeItem('sors_role');
+  ['sors_user', 'sors_studentNumber', 'sors_fullName', 'sors_token',
+   'sors_role', 'sors_orgId', 'sors_admin_token'].forEach(k => localStorage.removeItem(k));
   window.location.href = 'login.html';
 }
+
+// ── Sidebar ──
+function escapeHtml(text) {
+  return String(text).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function getSidebarLinks() {
+  const role = localStorage.getItem('sors_role') || '';
+  if (role === 'ROLE_ADMIN' || role === 'ADMIN') {
+    return [['Home', 'dashboard.html'], ['Applications', 'adminreg.html']];
+  }
+  if (role === 'ROLE_PIO' || role === 'PIO') {
+    return [['Dashboard', 'dashboard.html'], ['My Org', 'pio-dashboard.html'], ['Post Article', 'post-article.html']];
+  }
+  if (role === 'ROLE_EDITOR_IN_CHIEF' || role === 'EDITOR_IN_CHIEF') {
+    return [['Post Article', 'post-article.html']];
+  }
+  return [['Home', 'dashboard.html'], ['Organizations', 'org.html'], ['My Applications', 'apphistory.html']];
+}
+
+function buildSidebar(fullName) {
+  if (document.getElementById('sors-sidebar')) return;
+    if (!document.getElementById('sors-sidebar-css')) {
+    const link = document.createElement('link');
+    link.id = 'sors-sidebar-css';
+    link.rel = 'stylesheet';
+    link.href = 'sidebar.css';
+    document.head.appendChild(link);
+  }
+  document.body.classList.add('sors-has-menu');
+  const page = window.location.pathname.split('/').pop() || 'dashboard.html';
+  const links = getSidebarLinks().map(([label, href]) =>
+    `<a href="${href}" class="${href === page ? 'active' : ''}">${label}</a>`
+  ).join('');
+
+  const toggle = document.createElement('button');
+  toggle.id = 'sors-menu-toggle';
+  toggle.setAttribute('aria-label', 'Toggle menu');
+  toggle.textContent = '☰';
+  toggle.onclick = toggleSidebar;
+
+  const overlay = document.createElement('div');
+  overlay.id = 'sors-sidebar-overlay';
+  overlay.onclick = toggleSidebar;
+
+  const sidebar = document.createElement('aside');
+  sidebar.id = 'sors-sidebar';
+  sidebar.innerHTML = `
+    <div class="sors-sidebar-head">
+      <div class="sors-sidebar-name">👤 ${escapeHtml(fullName)}</div>
+    </div>
+    <nav>${links}</nav>
+    <button class="sors-sidebar-logout" onclick="logout()">Log Out</button>
+  `;
+
+  document.body.appendChild(overlay);
+  document.body.appendChild(sidebar);
+  document.body.appendChild(toggle);
+}
+
+function toggleSidebar() {
+  const sidebar = document.getElementById('sors-sidebar');
+  const overlay = document.getElementById('sors-sidebar-overlay');
+  const toggle = document.getElementById('sors-menu-toggle');
+  if (!sidebar) return;
+  const isOpen = sidebar.classList.toggle('open');
+  if (overlay) overlay.classList.toggle('open', isOpen);
+  if (toggle) toggle.textContent = isOpen ? '✕' : '☰';
+}
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    const sidebar = document.getElementById('sors-sidebar');
+    if (sidebar && sidebar.classList.contains('open')) toggleSidebar();
+  }
+});
