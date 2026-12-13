@@ -1,44 +1,44 @@
 package com.uep.sors.controller;
 
-import com.uep.sors.entity.Event;
+import com.uep.sors.dto.EventDTO;
+import com.uep.sors.dto.EventRequest;
 import com.uep.sors.service.EventService;
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/events")
-@CrossOrigin(origins = "${cors.allowed-origins}")
+@RequiredArgsConstructor
 public class EventController {
 
-    @Autowired
-    private EventService eventService;
+    private final EventService eventService;
 
     @GetMapping
-    public List<Event> getAllEvents() {
+    public List<EventDTO> getAllEvents() {
         return eventService.getAllEvents();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Event> getEventById(@PathVariable Long id) {
-        return eventService.getEventById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public EventDTO getEventById(@PathVariable Long id) {
+        return eventService.getEventById(id);
     }
 
     @PostMapping
     @PreAuthorize("hasAnyRole('PIO', 'EDITOR_IN_CHIEF', 'ADMIN')")
-    public Event createEvent(@RequestBody Event event) {
-        return eventService.createEvent(event);
+    public ResponseEntity<EventDTO> createEvent(@Valid @RequestBody EventRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(eventService.createEvent(request));
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('PIO', 'EDITOR_IN_CHIEF', 'ADMIN')")
-    public ResponseEntity<Event> updateEvent(@PathVariable Long id,
-            @RequestBody Event event) {
-        return ResponseEntity.ok(eventService.updateEvent(id, event));
+    public EventDTO updateEvent(@PathVariable Long id, @Valid @RequestBody EventRequest request) {
+        return eventService.updateEvent(id, request);
     }
 
     @DeleteMapping("/{id}")

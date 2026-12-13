@@ -1,59 +1,108 @@
 package com.uep.sors.service;
 
+import com.uep.sors.config.CacheConfig;
+import com.uep.sors.dto.ArticleDTO;
+import com.uep.sors.dto.ArticleRequest;
 import com.uep.sors.entity.Article;
+import com.uep.sors.entity.Role;
+import com.uep.sors.entity.User;
+import com.uep.sors.exception.NotFoundException;
 import com.uep.sors.repository.ArticleRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.uep.sors.repository.OrganizationRepository;
+import com.uep.sors.security.CurrentUser;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
-import java.util.List;
-import java.util.Optional;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
+@Slf4j
 @Service
+@RequiredArgsConstructor
 public class ArticleService {
 
-    @Autowired
-    private ArticleRepository articleRepository;
+    private final ArticleRepository articleRepository;
+    private final OrganizationRepository organizationRepository;
+    private final CurrentUser currentUser;
 
-    public List<Article> getAllArticles() {
-        return articleRepository.findAllByOrderByCreatedAtDesc();
+    @Transactional(readOnly = true)
+    @Cacheable(value = CacheConfig.ARTICLES, unless = "#result.isEmpty()")
+    public List<ArticleDTO> getAllArticles() {
+        log.info("Cache miss: loading articles from the database");
+        return articleRepository.findAllByOrderByCreatedAtDesc().stream().map(ArticleDTO::from).toList();
     }
 
-    public Optional<Article> getArticleById(Long id) {
-        return articleRepository.findById(id);
+    @Transactional(readOnly = true)
+    public ArticleDTO getArticleById(Long id) {
+        return articleRepository.findById(id).map(ArticleDTO::from)
+                .orElseThrow(() -> new NotFoundException("Article not found"));
     }
 
-    public List<Article> getArticlesByCategory(String category) {
-        return articleRepository.findByCategory(category);
+    @Transactional(readOnly = true)
+    public List<ArticleDTO> getArticlesByCategory(String category) {
+        return articleRepository.findByCategory(category).stream().map(ArticleDTO::from).toList();
     }
 
-    public List<Article> getArticlesByOrganization(Long organizationId) {
-        return articleRepository.findByOrganizationId(organizationId);
+    @Transactional(readOnly = true)
+    public List<ArticleDTO> getArticlesByOrganization(Long organizationId) {
+        return articleRepository.findByOrganizationId(organizationId).stream().map(ArticleDTO::from).toList();
     }
 
-    public List<Article> searchArticles(String query) {
-        if (query == null || query.trim().isEmpty()) {
-            return articleRepository.findAllByOrderByCreatedAtDesc();
-        }
+    @Transactional(readOnly = true)
+    public List<ArticleDTO> searchArticles(String query) {
+        if (query == null || query.isBlank()) return getAllArticles();
         String q = query.trim();
-        return articleRepository.findByTitleContainingIgnoreCaseOrContentContainingIgnoreCase(q, q);
+        return articleRepository.findByTitleContainingIgnoreCaseOrContentContainingIgnoreCase(q, q)
+                .stream().map(ArticleDTO::from).toList();
     }
 
-    public Article createArticle(Article article) {
-        return articleRepository.save(article);
+    @Transactional
+    @CacheEvict(value = CacheConfig.ARTICLES, allEntries = true)
+    public ArticleDTO createArticle(ArticleRequest request) {
+        User author = currentUser.get();
+        Article a = new Article();
+        a.setAuthor(author);
+        apply(a, request, author);
+        return ArticleDTO.from(articleRepository.save(a));
     }
 
-    public Article updateArticle(Long id, Article updatedArticle) {
-        Article article = articleRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Article not found"));
-        article.setTitle(updatedArticle.getTitle());
-        article.setContent(updatedArticle.getContent());
-        article.setCategory(updatedArticle.getCategory());
-        article.setOrganizationId(updatedArticle.getOrganizationId());
-        article.setImageUrl(updatedArticle.getImageUrl());
-        article.setAuthorName(updatedArticle.getAuthorName());
-        return articleRepository.save(article);
+    @Transactional
+    @CacheEvict(value = CacheConfig.ARTICLES, allEntries = true)
+    public ArticleDTO updateArticle(Long id, ArticleRequest request) {
+        Article a = articleRepository.findById(id).orElseThrow(() -> new NotFoundException("Article not found"));
+        User user = currentUser.get();
+        checkOwnership(a, user);
+        apply(a, request, user);
+        return ArticleDTO.from(articleRepository.save(a));
     }
 
+    @Transactional
+    @CacheEvict(value = CacheConfig.ARTICLES, allEntries = true)
     public void deleteArticle(Long id) {
-        articleRepository.deleteById(id);
+        Article a = articleRepository.findById(id).orElseThrow(() -> new NotFoundException("Article not found"));
+        checkOwnership(a, currentUser.get());
+        articleRepository.delete(a);
+    }
+
+    /** A PIO may only edit articles of their own organization. */
+    private static void checkOwnership(Article a, User user) {
+        if (user.getRole() == Role.PIO && (a.getOrganization() == null
+                || !a.getOrganization().getId().equals(user.getOrganizationId()))) {
+            throw new AccessDeniedException("PIOs can only manage their own organization's articles.");
+        }
+    }
+
+    private void apply(Article a, ArticleRequest r, User user) {
+        a.setTitle(r.title());
+        a.setContent(r.content());
+        a.setCategory(r.category());
+        a.setImageUrl(r.imageUrl());
+        Long orgId = user.getRole() == Role.PIO ? user.getOrganizationId() : r.organizationId();
+        a.setOrganization(orgId == null ? null : organizationRepository.findById(orgId)
+                .orElseThrow(() -> new NotFoundException("Organization not found")));
     }
 }

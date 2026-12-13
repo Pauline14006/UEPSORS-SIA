@@ -5,6 +5,8 @@ import com.uep.sors.entity.OtpCode;
 import com.uep.sors.entity.OtpCode.OtpType;
 import com.uep.sors.entity.Role;
 import com.uep.sors.entity.User;
+import com.uep.sors.messaging.EventPublisher;
+import com.uep.sors.repository.OrganizationRepository;
 import com.uep.sors.repository.OtpRepository;
 import com.uep.sors.repository.UserRepository;
 import com.uep.sors.security.JwtService;
@@ -14,7 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Value;
 
 import java.time.LocalDateTime;
-import java.util.Random;
+import java.security.SecureRandom;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,7 +34,9 @@ public class AuthService {
     private final OtpRepository otpRepository;
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
-    private final EmailService emailService;
+    private final EventPublisher eventPublisher;
+    private final OrganizationRepository organizationRepository;
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     @Value("${DEMO_SKIP_OTP_EMAILS:}")
     private String demoSkipOtpEmails;
@@ -61,7 +65,7 @@ public class AuthService {
 
     // ─── OTP Generator ─────────────────────────────────────
     private String generateOTP() {
-        return String.format("%06d", new Random().nextInt(1000000));
+        return String.format("%06d", RANDOM.nextInt(1000000));
     }
 
     // ─── Save OTP to DB ────────────────────────────────────
@@ -79,10 +83,9 @@ public class AuthService {
         otp.setUsed(false);
         otpRepository.save(otp);
 
-        try {
-            emailService.sendOTP(email, code, type.name());
-        } catch (Exception e) {
-            log.error("SMTP error sending OTP to {}: {} — {}", email, e.getClass().getSimpleName(), e.getMessage());
+        // Asynchronous: queued on RabbitMQ, or sent directly with retries when the broker is unavailable.
+        if (!eventPublisher.publishEmail(EmailTemplates.otp(email, code, type.name()))) {
+            log.error("OTP email to {} could not be delivered", email);
             throw new RuntimeException("Failed to send OTP email. Please try again.");
         }
     }
@@ -292,7 +295,10 @@ public class AuthService {
         pio.setEmail(request.getEmail().toLowerCase().trim());
         pio.setPassword(passwordEncoder.encode(request.getPassword()));
         pio.setRole(Role.PIO);
-        pio.setOrganizationId(request.getOrganizationId());
+        if (request.getOrganizationId() == null)
+            throw new RuntimeException("Organization is required for a PIO account.");
+        pio.setOrganization(organizationRepository.findById(request.getOrganizationId())
+                .orElseThrow(() -> new RuntimeException("Organization not found.")));
         pio.setIsVerified(true);
         userRepository.save(pio);
 
