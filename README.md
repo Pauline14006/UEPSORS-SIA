@@ -29,7 +29,8 @@ copy .env.example .env      # then fill in JWT_SECRET (and Brevo for real emails
 run.bat                      # Windows; or ./run.sh
 ```
 
-The backend serves the site at http://localhost:8080. Redis and RabbitMQ are optional:
+The site opens at http://localhost:3000 and the API runs at http://localhost:8080
+(on Render, the Docker image serves both from one URL). Redis and RabbitMQ are optional:
 without `REDIS_URL` the cache is in-memory, and without `RABBITMQ_URL` emails are sent
 directly with 3 retries, then kept in a dead letter store. `/api/health` shows which mode is active.
 
