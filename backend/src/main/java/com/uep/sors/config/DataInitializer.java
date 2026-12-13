@@ -1,185 +1,173 @@
 package com.uep.sors.config;
 
-import com.uep.sors.entity.Organization;
-import com.uep.sors.entity.Role;
-import com.uep.sors.entity.User;
-import com.uep.sors.repository.OrganizationRepository;
-import com.uep.sors.repository.UserRepository;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import com.uep.sors.entity.RegistrationPeriod;
-import com.uep.sors.repository.RegistrationPeriodRepository;
+import com.uep.sors.entity.*;
+import com.uep.sors.repository.*;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.time.LocalDateTime;
-import java.util.Arrays;
 import java.util.List;
 
+/**
+ * Demo data, inserted once into an empty database.
+ * Registration windows are relative to today, so the demo always has open, closed and upcoming windows:
+ * organizations 1 to 10 are open, 11 (Kappa Nu Gamma) is closed, 12 (PESA) opens in two weeks.
+ */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class DataInitializer implements CommandLineRunner {
 
-        private final RegistrationPeriodRepository registrationPeriodRepository;
-        private final UserRepository userRepository;
-        private final PasswordEncoder passwordEncoder;
-        private final OrganizationRepository organizationRepository;
+    private final OrganizationRepository organizationRepository;
+    private final RegistrationPeriodRepository registrationPeriodRepository;
+    private final UserRepository userRepository;
+    private final ApplicationRepository applicationRepository;
+    private final EventRepository eventRepository;
+    private final ArticleRepository articleRepository;
+    private final PasswordEncoder passwordEncoder;
 
-        @Override
-        public void run(String... args) throws Exception {
-                seedOrganizations();
-                seedRegistrationPeriods();
-                seedUsers();
+    @Override
+    @Transactional
+    public void run(String... args) {
+        if (organizationRepository.count() > 0) {
+            return;
+        }
+        log.info("Empty database: inserting demo data");
+        List<Organization> orgs = organizationRepository.saveAll(List.of(
+                org("Balangaw", "The official student publication of UEP.", "Non-Academic", "imgs/balangaw.jpg",
+                        "Editor-in-Chief: Juan Dela Cruz", "PIO: Maria Santos"),
+                org("University Performing Arts Organization (UPAO)", "Promotes arts and culture through theater, dance and music.",
+                        "Non-Academic", "imgs/upao.jpg", "President: Ana Reyes", "Vice President: Carlo Mendoza"),
+                org("Campus Ministry Organization (CMO)", "Faith-based student organization.", "Non-Academic",
+                        "imgs/cmo.jpg", "President: Rose Bautista"),
+                org("Red Cross Youth", "Humanitarian and civic service organization.", "Civic", "imgs/redcross.jpg",
+                        "President: Mark Lopez"),
+                org("Eagle Scout Organization of Northern Samar (ESANAS)", "Scouting and leadership organization.",
+                        "Civic", "imgs/esans.jpg", "President: Jose Ramos"),
+                org("Bayanihan Youth For Peace", "Peace advocacy organization.", "Civic", "imgs/bayanihan.png",
+                        "President: Liza Cruz"),
+                org("Upsilon Phi Sigma", "Academic fraternity.", "Academic", "imgs/upsilon.jpg", "President: Ryan Tan"),
+                org("CFC-Youth for Christ", "Christian youth organization.", "Civic", "imgs/cfc.jpg",
+                        "President: Grace Villanueva"),
+                org("Leyte Samar Student Organization (LEYSAM)", "Regional student organization.", "Non-Academic",
+                        "imgs/leysam.jpg", "President: Paolo Mercado"),
+                org("Sinag ng Hilaga", "Cultural organization.", "Non-Academic", "imgs/sanag.jpg",
+                        "President: Nina Castillo"),
+                org("Kappa Nu Gamma", "Academic sorority.", "Academic", "imgs/kappa.jpg", "President: Sophia dela Rosa"),
+                org("Physical Education Student Association (PESA)", "PE student organization.", "Academic",
+                        "imgs/pesa.jpg", "President: Marco Aquino")));
+
+        LocalDateTime now = LocalDateTime.now();
+        for (int i = 0; i < orgs.size(); i++) {
+            Organization o = orgs.get(i);
+            if (i == 10) {
+                period(o, now.minusDays(60), now.minusDays(10), "Recruitment closed");
+            } else if (i == 11) {
+                period(o, now.plusDays(14), now.plusDays(45), "Recruitment opens soon");
+            } else {
+                period(o, now.minusDays(30), now.plusDays(60), "Semester recruitment");
+            }
         }
 
-        private void seedOrganizations() {
-                if (organizationRepository.count() == 0) {
-                        organizationRepository.saveAll(List.of(
-                                        createOrg("Balangaw", "A student publication organization.", "Non-Academic",
-                                                        "imgs/balangaw.jpg",
-                                                        Arrays.asList("Editor: Juan Dela Cruz", "PIO: Maria Santos")),
-                                        createOrg("University Performing Arts Organization (UPAO)",
-                                                        "Promotes arts and culture.", "Non-Academic",
-                                                        "imgs/upao.jpg",
-                                                        Arrays.asList("President: Ana Reyes", "VP: Carlo Mendoza")),
-                                        createOrg("Campus Ministry Organization (CMO)",
-                                                        "Faith-based student organization.", "Non-Academic",
-                                                        "imgs/cmo.jpg", Arrays.asList("President: Rose Bautista")),
-                                        createOrg("Red Cross Youth", "Humanitarian and civic organization.", "Civic",
-                                                        "imgs/redcross.jpg", Arrays.asList("President: Mark Lopez")),
-                                        createOrg("Eagle Scout Organization of Northern Samar (ESANAS)",
-                                                        "Scouting organization.", "Civic",
-                                                        "imgs/esans.jpg", Arrays.asList("President: Jose Ramos")),
-                                        createOrg("Bayanihan Youth For Peace", "Peace advocacy organization.", "Civic",
-                                                        "imgs/bayanihan.png", Arrays.asList("President: Liza Cruz")),
-                                        createOrg("Upsilon Phi Sigma", "Academic fraternity.", "Academic",
-                                                        "imgs/upsilon.jpg", Arrays.asList("President: Ryan Tan")),
-                                        createOrg("CFC-Youth for Christ", "Christian civic organization.", "Civic",
-                                                        "imgs/cfc.jpg", Arrays.asList("President: Grace Villanueva")),
-                                        createOrg("Leyte Samar Student Organization (LEYSAM)",
-                                                        "Regional student organization.", "Non-Academic",
-                                                        "imgs/leysam.jpg", Arrays.asList("President: Paolo Mercado")),
-                                        createOrg("Sinag ng Hilaga", "Cultural organization.", "Non-Academic",
-                                                        "imgs/sanag.jpg", Arrays.asList("President: Nina Castillo")),
-                                        createOrg("Kappa Nu Gamma", "Academic sorority.", "Academic",
-                                                        "imgs/kappa.jpg", Arrays.asList("President: Sophia dela Rosa")),
-                                        createOrg("Physical Education Student Association (PESA)",
-                                                        "PE student organization.", "Academic",
-                                                        "imgs/pesa.jpg", Arrays.asList("President: Marco Aquino"))));
-                }
+        Organization balangaw = orgs.get(0);
+        Organization upao = orgs.get(1);
+        Organization redCross = orgs.get(3);
+
+        user("System Administrator", "000000", "admin@uep.edu.ph", "Admin@1234", Role.ADMIN, null);
+        User editor = user("Editor in Chief", "000001", "editorinchief@uep.edu.ph", "Editor@1234",
+                Role.EDITOR_IN_CHIEF, balangaw);
+        User pio = user("Test PIO", "240124", "pio@uep.edu.ph", "Pio@12345", Role.PIO, balangaw);
+        user("Red Cross PIO", "240125", "pio.redcross@uep.edu.ph", "Pio@12345", Role.PIO, redCross);
+        user("Test Student", "240123", "student@uep.edu.ph", "Student@1234", Role.STUDENT, null);
+        User student2 = user("Ana Dimaculangan", "240126", "student2@uep.edu.ph", "Student@1234", Role.STUDENT, null);
+
+        application(student2, balangaw, ApplicationStatus.PENDING, null, null);
+        application(student2, upao, ApplicationStatus.APPROVED, null, "Welcome to UPAO!");
+        application(student2, redCross, ApplicationStatus.REJECTED, null, "Slots for this semester are full.");
+
+        event("Org Fair 2026", "Meet every UEP organization in one place.", "UEP Gymnasium", now.plusDays(5), null);
+        event("Balangaw Writing Workshop", "Basic news writing for new members.", "CAC Room 204", now.plusDays(9), balangaw);
+        event("Blood Letting Drive", "Annual blood donation drive.", "UEP Medical Center", now.plusDays(16), redCross);
+
+        article("UEP SORS is now live", "Students can now browse and apply to every organization online.",
+                "News", editor, balangaw);
+        article("How to apply to an organization", "Log in, open an organization, and press Apply while registration is open.",
+                "Guide", pio, balangaw);
+        log.info("Demo data inserted: {} organizations", orgs.size());
+    }
+
+    private Organization org(String name, String desc, String category, String logo, String... officers) {
+        Organization o = new Organization();
+        o.setName(name);
+        o.setDescription(desc);
+        o.setCategory(category);
+        o.setLogoUrl(logo);
+        o.setOfficerNames(List.of(officers));
+        return o;
+    }
+
+    private void period(Organization o, LocalDateTime start, LocalDateTime end, String description) {
+        RegistrationPeriod p = new RegistrationPeriod();
+        p.setOrganization(o);
+        p.setStartDate(start);
+        p.setEndDate(end);
+        p.setIsActive(true);
+        p.setDescription(description);
+        registrationPeriodRepository.save(p);
+    }
+
+    private User user(String name, String studentId, String email, String password, Role role, Organization org) {
+        User u = new User();
+        u.setFullName(name);
+        u.setStudentId(studentId);
+        u.setAge(21);
+        u.setProgram(role == Role.STUDENT || role == Role.PIO ? "BSIT" : "Administration");
+        u.setYearLevel(3);
+        u.setEmail(email);
+        u.setPassword(passwordEncoder.encode(password));
+        u.setRole(role);
+        u.setIsVerified(true);
+        u.setOrganization(org);
+        return userRepository.save(u);
+    }
+
+    private void application(User student, Organization org, ApplicationStatus status, User reviewer, String notes) {
+        Application a = new Application();
+        a.setUser(student);
+        a.setOrganization(org);
+        a.setContactNumber("09171234567");
+        a.setReasonForJoining("I want to develop my skills and serve the UEP community.");
+        a.setSkills("Writing, photography and event planning.");
+        a.setStatus(status);
+        if (status != ApplicationStatus.PENDING) {
+            a.setReviewedAt(LocalDateTime.now());
+            a.setReviewedBy(reviewer);
+            a.setReviewNotes(notes);
         }
+        applicationRepository.save(a);
+    }
 
-        private Organization createOrg(String name, String desc, String category, String logo, List<String> officers) {
-                Organization o = new Organization();
-                o.setName(name);
-                o.setDescription(desc);
-                o.setCategory(category);
-                o.setLogoUrl(logo);
-                o.setOfficers(officers);
-                return o;
-        }
+    private void event(String title, String desc, String location, LocalDateTime when, Organization org) {
+        Event e = new Event();
+        e.setTitle(title);
+        e.setDescription(desc);
+        e.setLocation(location);
+        e.setEventDate(when);
+        e.setOrganization(org);
+        eventRepository.save(e);
+    }
 
-        private void seedRegistrationPeriods() {
-                if (registrationPeriodRepository.findAll().isEmpty()) {
-                        RegistrationPeriod period1 = RegistrationPeriod.builder()
-                                        .organizationId(1L)
-                                        .startDate(LocalDateTime.of(2026, 5, 1, 0, 0))
-                                        .endDate(LocalDateTime.of(2026, 12, 31, 23, 59))
-                                        .isActive(true)
-                                        .description("Computer Science Club - 2026 Recruitment")
-                                        .build();
-                        registrationPeriodRepository.save(period1);
-
-                        RegistrationPeriod period2 = RegistrationPeriod.builder()
-                                        .organizationId(2L)
-                                        .startDate(LocalDateTime.of(2026, 5, 1, 0, 0))
-                                        .endDate(LocalDateTime.of(2026, 12, 31, 23, 59))
-                                        .isActive(true)
-                                        .description("Engineering Club - 2026 Recruitment")
-                                        .build();
-                        registrationPeriodRepository.save(period2);
-
-                        RegistrationPeriod period3 = RegistrationPeriod.builder()
-                                        .organizationId(3L)
-                                        .startDate(LocalDateTime.of(2026, 5, 1, 0, 0))
-                                        .endDate(LocalDateTime.of(2026, 12, 31, 23, 59))
-                                        .isActive(true)
-                                        .description("Music Club - 2026 Recruitment")
-                                        .build();
-                        registrationPeriodRepository.save(period3);
-
-                        for (long i = 4; i <= 12; i++) {
-                                RegistrationPeriod p = RegistrationPeriod.builder()
-                                                .organizationId(i)
-                                                .startDate(LocalDateTime.of(2026, 1, 1, 0, 0))
-                                                .endDate(LocalDateTime.of(2026, 12, 31, 23, 59))
-                                                .isActive(true)
-                                                .description("Organization " + i + " - 2026 Recruitment")
-                                                .build();
-                                registrationPeriodRepository.save(p);
-                        }
-                }
-        }
-
-        private void seedUsers() {
-                if (userRepository.findByEmail("admin@uep.edu.ph").isEmpty()) {
-                        User admin = new User();
-                        admin.setFullName("System Administrator");
-                        admin.setStudentId("000000");
-                        admin.setAge(30);
-                        admin.setProgram("Administration");
-                        admin.setYearLevel(1);
-                        admin.setEmail("admin@uep.edu.ph");
-                        admin.setPassword(passwordEncoder.encode("Admin@1234"));
-                        admin.setRole(Role.ADMIN);
-                        admin.setIsVerified(true);
-                        userRepository.save(admin);
-                }
-
-                if (userRepository.findByEmail("editorinchief@uep.edu.ph").isEmpty()) {
-                        User eic = new User();
-                        eic.setFullName("Editor in Chief");
-                        eic.setStudentId("000001");
-                        eic.setAge(25);
-                        eic.setProgram("Administration");
-                        eic.setYearLevel(1);
-                        eic.setEmail("editorinchief@uep.edu.ph");
-                        eic.setPassword(passwordEncoder.encode("Editor@1234"));
-                        eic.setRole(Role.EDITOR_IN_CHIEF);
-                        eic.setOrganizationId(1L); // Balangaw (student publication)
-                        eic.setIsVerified(true);
-                        userRepository.save(eic);
-                }
-
-                // ---- Local demo accounts (no OTP when listed in DEMO_SKIP_OTP_EMAILS) ----
-                if (userRepository.findByEmail("student@uep.edu.ph").isEmpty()
-                                && userRepository.findByStudentId("240123").isEmpty()) {
-                        User student = new User();
-                        student.setFullName("Test Student");
-                        student.setStudentId("240123");
-                        student.setAge(20);
-                        student.setProgram("BSIT");
-                        student.setYearLevel(2);
-                        student.setEmail("student@uep.edu.ph");
-                        student.setPassword(passwordEncoder.encode("Student@1234"));
-                        student.setRole(Role.STUDENT);
-                        student.setIsVerified(true);
-                        userRepository.save(student);
-                }
-
-                if (userRepository.findByEmail("pio@uep.edu.ph").isEmpty()
-                                && userRepository.findByStudentId("240124").isEmpty()) {
-                        User pio = new User();
-                        pio.setFullName("Test PIO");
-                        pio.setStudentId("240124");
-                        pio.setAge(21);
-                        pio.setProgram("BSIT");
-                        pio.setYearLevel(3);
-                        pio.setEmail("pio@uep.edu.ph");
-                        pio.setPassword(passwordEncoder.encode("Pio@12345"));
-                        pio.setRole(Role.PIO);
-                        pio.setOrganizationId(1L);
-                        pio.setIsVerified(true);
-                        userRepository.save(pio);
-                }
-        }
+    private void article(String title, String content, String category, User author, Organization org) {
+        Article a = new Article();
+        a.setTitle(title);
+        a.setContent(content);
+        a.setCategory(category);
+        a.setAuthor(author);
+        a.setOrganization(org);
+        articleRepository.save(a);
+    }
 }

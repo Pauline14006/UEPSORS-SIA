@@ -1,8 +1,13 @@
 package com.uep.sors.entity;
 
 import jakarta.persistence.*;
+import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Organization and Content Directory: a student organization.
+ * Parent table of organization_officers, registration_periods, applications, events and articles.
+ */
 @Entity
 @Table(name = "organizations")
 public class Organization {
@@ -11,15 +16,21 @@ public class Organization {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false, unique = true)
     private String name;
+
+    @Column(columnDefinition = "TEXT")
     private String description;
+
+    @Column(length = 100)
     private String category;
+
+    @Column(length = 500)
     private String logoUrl;
 
-    @ElementCollection
-    @CollectionTable(name = "organization_officers", joinColumns = @JoinColumn(name = "organization_id"))
-    @Column(name = "officer")
-    private List<String> officers;
+    @OneToMany(mappedBy = "organization", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    @OrderBy("id ASC")
+    private List<OrganizationOfficer> officers = new ArrayList<>();
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -31,6 +42,20 @@ public class Organization {
     public void setCategory(String category) { this.category = category; }
     public String getLogoUrl() { return logoUrl; }
     public void setLogoUrl(String logoUrl) { this.logoUrl = logoUrl; }
-    public List<String> getOfficers() { return officers; }
-    public void setOfficers(List<String> officers) { this.officers = officers; }
+    public List<OrganizationOfficer> getOfficers() { return officers; }
+
+    /** Replaces the officer list, keeping the bidirectional link consistent. */
+    public void setOfficerNames(List<String> names) {
+        officers.clear();
+        if (names == null) return;
+        for (String n : names) {
+            if (n != null && !n.isBlank()) {
+                officers.add(new OrganizationOfficer(this, n.trim()));
+            }
+        }
+    }
+
+    public List<String> getOfficerNames() {
+        return officers.stream().map(OrganizationOfficer::getOfficerName).toList();
+    }
 }

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Every log line (message and stack trace) is passed through DataMasker before it is written. -->
+<configuration>
+    <conversionRule conversionWord="mask" converterClass="com.uep.sors.logging.MaskingConverter"/>
+
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss} %-5level [%thread] %logger{36} - %nopex%mask(%msg%n%throwable)</pattern>
+        </encoder>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+    <logger name="com.uep.sors" level="INFO"/>
+</configuration>
