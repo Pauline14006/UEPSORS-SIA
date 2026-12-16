@@ -39,7 +39,7 @@ class TC13_MyAccountTest extends IntegrationTestBase {
     void shiftProgram() throws Exception {
         long auditsBefore = auditLogRepository.count();
         putJson("/api/auth/me", STUDENT, """
-                {"fullName": "Ana Dimaculangan", "program": "%s", "yearLevel": 2, "age": 21}""".formatted(NURSING))
+                {"fullName": "Ana Dimaculangan", "program": "%s", "yearLevel": 2, "birthDate": "2005-03-10"}""".formatted(NURSING))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.program").value(NURSING))
                 .andExpect(jsonPath("$.data.yearLevel").value(2));
@@ -55,13 +55,13 @@ class TC13_MyAccountTest extends IntegrationTestBase {
     @DisplayName("TC-13 Profile changes follow the sign-up rules, field by field")
     void profileRules() throws Exception {
         putJson("/api/auth/me", STUDENT, """
-                {"fullName": "Ana", "program": "BS Nursing", "yearLevel": 9, "age": 21}""")
+                {"fullName": "Ana", "program": "BS Nursing", "yearLevel": 9, "birthDate": "2005-03-10"}""")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.fullName").exists())
                 .andExpect(jsonPath("$.errors.program").value("Choose your program from the list"))
                 .andExpect(jsonPath("$.errors.yearLevel").value("Choose your year level"));
         putJson("/api/auth/me", STUDENT, """
-                {"fullName": "Ana Dimaculangan", "yearLevel": 2, "age": 21}""")
+                {"fullName": "Ana Dimaculangan", "yearLevel": 2, "birthDate": "2005-03-10"}""")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.program").value("Choose your program"));
     }
@@ -70,7 +70,7 @@ class TC13_MyAccountTest extends IntegrationTestBase {
     @DisplayName("TC-13 Student ID and email cannot be changed from My Account")
     void idAndEmailStayFixed() throws Exception {
         putJson("/api/auth/me", STUDENT, """
-                {"fullName": "Ana Dimaculangan", "program": "%s", "yearLevel": 3, "age": 21,
+                {"fullName": "Ana Dimaculangan", "program": "%s", "yearLevel": 3, "birthDate": "2005-03-10",
                  "studentId": "999999", "email": "someone.else@gmail.com"}""".formatted(NURSING))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.studentId").value("240126"))

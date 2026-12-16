@@ -38,10 +38,15 @@ class TC12_InputValidationTest extends IntegrationTestBase {
     private ResultActions register(String fullName, String studentId, Object age, String program, Object year,
                                    String email, String password, String confirm) throws Exception {
         String json = """
-                {"fullName": %s, "studentId": %s, "age": %s, "program": %s, "yearLevel": %s,
+                {"fullName": %s, "studentId": %s, "birthDate": %s, "program": %s, "yearLevel": %s,
                  "email": %s, "password": %s, "confirmPassword": %s}"""
-                .formatted(q(fullName), q(studentId), age, q(program), year, q(email), q(password), q(confirm));
+                .formatted(q(fullName), q(studentId), birthDate(age), q(program), year, q(email), q(password), q(confirm));
         return mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    /** The sign-up form sends a birth date; the tests give an age, turned into a matching birth date. */
+    private static String birthDate(Object age) {
+        return age == null ? "null" : q(java.time.LocalDate.now().minusYears((Integer) age).minusDays(1).toString());
     }
 
     private static String q(String s) { return s == null ? "null" : "\"" + s + "\""; }
@@ -65,7 +70,7 @@ class TC12_InputValidationTest extends IntegrationTestBase {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.fullName").value("Enter your first and last name using letters only"))
                 .andExpect(jsonPath("$.errors.studentId").value("Student ID must be exactly 6 digits"))
-                .andExpect(jsonPath("$.errors.age").value("You must be at least 16 years old"))
+                .andExpect(jsonPath("$.errors.birthDate").value("You must be at least 16 years old"))
                 .andExpect(jsonPath("$.errors.program").value("Choose your program from the list"))
                 .andExpect(jsonPath("$.errors.yearLevel").value("Choose your year level"))
                 .andExpect(jsonPath("$.errors.email").value(startsWith("Enter a valid email address")));
@@ -145,7 +150,7 @@ class TC12_InputValidationTest extends IntegrationTestBase {
     @DisplayName("TC-12 The admin's Create Officer Account form follows the same rules")
     void createPioRules() throws Exception {
         String json = """
-                {"fullName": "Pia", "studentId": "1", "age": 20, "program": "Computer Science", "yearLevel": 2,
+                {"fullName": "Pia", "studentId": "1", "birthDate": "2005-01-01", "program": "Computer Science", "yearLevel": 2,
                  "email": "pia@gmial.com", "password": "Secret@123", "organizationId": 1}""";
         mvc.perform(post("/api/auth/create-officer").header("Authorization", bearer("admin@uep.edu.ph"))
                         .contentType(MediaType.APPLICATION_JSON).content(json))

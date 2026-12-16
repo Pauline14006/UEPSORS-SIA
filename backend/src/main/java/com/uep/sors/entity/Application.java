@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.Check;
 
 import java.time.LocalDateTime;
 
@@ -19,8 +20,13 @@ import java.time.LocalDateTime;
 @Setter
 @Entity
 @Table(name = "applications",
-        uniqueConstraints = @UniqueConstraint(name = "uk_application_user_org",
+        uniqueConstraints = @UniqueConstraint(name = "uk_applications_user_org",
                 columnNames = {"user_id", "organization_id"}))
+// A pending application has no review yet; an approved or rejected one records when it was reviewed.
+@Check(name = "chk_applications_review",
+        constraints = "(status = 'PENDING' AND reviewed_at IS NULL AND reviewed_by IS NULL)"
+                + " OR (status IN ('APPROVED', 'REJECTED') AND reviewed_at IS NOT NULL)"
+                + " OR status = 'WITHDRAWN'")
 public class Application {
 
     @Id
@@ -29,12 +35,12 @@ public class Application {
 
     @JsonIgnore
     @ManyToOne(optional = false)
-    @JoinColumn(name = "user_id", nullable = false)
+    @JoinColumn(name = "user_id", nullable = false, foreignKey = @ForeignKey(name = "fk_applications_user"))
     private User user;
 
     @JsonIgnore
     @ManyToOne(optional = false)
-    @JoinColumn(name = "organization_id", nullable = false)
+    @JoinColumn(name = "organization_id", nullable = false, foreignKey = @ForeignKey(name = "fk_applications_organization"))
     private Organization organization;
 
     @Column(nullable = false, length = 20)
@@ -63,7 +69,7 @@ public class Application {
 
     @JsonIgnore
     @ManyToOne
-    @JoinColumn(name = "reviewed_by")
+    @JoinColumn(name = "reviewed_by", foreignKey = @ForeignKey(name = "fk_applications_reviewer"))
     private User reviewedBy;
 
     @Column(length = 500)

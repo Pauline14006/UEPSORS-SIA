@@ -2,6 +2,7 @@ package com.uep.sors.dto;
 
 import com.uep.sors.validation.DeliverableEmail;
 import com.uep.sors.validation.OfficialProgram;
+import com.uep.sors.validation.ValidBirthDate;
 import jakarta.validation.constraints.*;
 import lombok.Data;
 
@@ -21,10 +22,9 @@ public class RegisterRequest {
     @Pattern(regexp = "^\\d{6}$", message = "Student ID must be exactly 6 digits")
     private String studentId;
 
-    @NotNull(message = "Enter your age")
-    @Min(value = 16, message = "You must be at least 16 years old")
-    @Max(value = 60, message = "Age must be 60 or below")
-    private Integer age;
+    @NotNull(message = "Enter your birth date")
+    @ValidBirthDate
+    private java.time.LocalDate birthDate;
 
     @NotBlank(message = "Choose your program")
     @OfficialProgram

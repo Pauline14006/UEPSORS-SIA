@@ -117,8 +117,8 @@
           </select>
         </div>
         <div class="form-group student-only">
-          <label for="age">Age</label>
-          <input type="text" id="age" maxlength="2" inputmode="numeric">
+          <label for="birthDate">Birth date</label>
+          <input type="date" id="birthDate" min="1960-01-01">
         </div>
       </div>
       <div class="actions">
@@ -187,14 +187,13 @@
   }
 
   // Same live feedback as sign-up: red outline + short reason under the field.
-  const profileForm = SorsForm.attach({ fullName: 'fullName', program: 'program', yearLevel: 'yearLevel', age: 'age' });
+  const profileForm = SorsForm.attach({ fullName: 'fullName', program: 'program', yearLevel: 'yearLevel', birthDate: 'birthDate' });
   const passwordForm = SorsForm.attach({
     currentPassword: v => v ? '' : 'Enter your current password',
     newPassword: v => SorsForm.rules.password(v),
     confirmPassword: v => !v ? 'Re-enter your new password'
       : v !== document.getElementById('newPassword').value ? 'Passwords do not match' : '',
   });
-  document.getElementById('age').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, ''); });
 
   async function loadAccount() {
     if (requireLogin('Please sign in to view your account.')) return;
@@ -203,7 +202,7 @@
       if (res.status === 401) { logout(); return; }
       const me = (await res.json()).data;
       hasProgram = me.role !== 'ADMIN';
-      document.getElementById('infoStudentId').textContent = me.studentId;
+      document.getElementById('infoStudentId').textContent = me.studentId || '—';
       document.getElementById('infoEmail').textContent = me.email;
       document.getElementById('infoRole').textContent = ROLE_NAMES[me.role] || me.role;
       if (me.organizationName) {
@@ -214,7 +213,7 @@
       if (hasProgram) {
         await SorsForm.loadPrograms(document.getElementById('program'), me.program);
         document.getElementById('yearLevel').value = me.yearLevel || '';
-        document.getElementById('age').value = me.age || '';
+        document.getElementById('birthDate').value = me.birthDate || '';
       } else {
         // Staff accounts have no program or year level.
         document.querySelectorAll('.student-only').forEach(el => el.remove());
@@ -231,7 +230,7 @@
     if (hasProgram) {
       body.program = document.getElementById('program').value;
       body.yearLevel = parseInt(document.getElementById('yearLevel').value);
-      body.age = parseInt(document.getElementById('age').value);
+      body.birthDate = document.getElementById('birthDate').value;
     }
     const btn = document.getElementById('saveProfileBtn');
     btn.disabled = true;

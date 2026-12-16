@@ -48,7 +48,8 @@ the DLQ with a mocked Brevo API, caching, the registration window and duplicate 
 end-to-end apply-and-approve flow, and log masking. TC-12 covers field-by-field input
 validation, TC-13 the My Account page, and TC-14 the officer roles (one officer account per
 organization, Editor-in-Chief only for the publication, each officer limited to their own organization), and TC-15 the news articles (original
-publish dates, newest first, and the optional link back to the original Facebook post).
+publish dates, newest first, and the optional link back to the original Facebook post). TC-16 shows the database itself rejecting bad rows through its named
+CHECK rules (year level, student details, categories, registration dates, review status).
 
 ## Demo accounts
 
@@ -60,7 +61,7 @@ admin always get a code.
 
 | Role | Student ID | Email | Password | Login code |
 |---|---|---|---|---|
-| Admin | 000000 | admin@uep.edu.ph | Admin@1234 | No code |
+| Admin (email only: the admin is not a student, so it has no student ID) | — | admin@uep.edu.ph | Admin@1234 | No code |
 | Editor-in-Chief (The Pillar) | 240127 | editorinchief@uep.edu.ph | Editor@1234 | No code |
 | PIO (Balangaw) | 240124 | `SEED_PIO_EMAIL` (default pio@uep.edu.ph) | Pio@12345 | Emailed |
 | PIO (Red Cross Youth) | 240125 | pio.redcross@uep.edu.ph | Pio@12345 | No code |

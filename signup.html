@@ -376,8 +376,8 @@
           </select>
         </div>
         <div class="form-group">
-          <label for="age">Age</label>
-          <input type="text" id="age" placeholder="e.g. 20" maxlength="2" inputmode="numeric">
+          <label for="birthDate">Birth date</label>
+          <input type="date" id="birthDate" min="1960-01-01">
         </div>
       </div>
 
@@ -453,11 +453,11 @@
   // Live feedback on every field; the same rules run on the server.
   const signupForm = SorsForm.attach({
     fullName: 'fullName', studentId: 'studentId', program: 'program', yearLevel: 'yearLevel',
-    age: 'age', email: 'email', password: 'password', confirmPassword: 'confirmPassword',
+    birthDate: 'birthDate', email: 'email', password: 'password', confirmPassword: 'confirmPassword',
   });
   SorsForm.loadPrograms(document.getElementById('program'));
   // Digits only in the student ID and age boxes.
-  ['studentId', 'age'].forEach(id => document.getElementById(id)
+  ['studentId'].forEach(id => document.getElementById(id)
     .addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, ''); }));
 
   async function submitRegistration() {
@@ -469,7 +469,7 @@
     const studentId = document.getElementById('studentId').value.trim();
     const program = document.getElementById('program').value;
     const yearLevel = parseInt(document.getElementById('yearLevel').value);
-    const age = parseInt(document.getElementById('age').value);
+    const birthDate = document.getElementById('birthDate').value;
     const email = document.getElementById('email').value.trim().toLowerCase();
     const password = document.getElementById('password').value;
     const confirmPassword = document.getElementById('confirmPassword').value;
@@ -482,7 +482,7 @@
       const res = await fetch(`${API_BASE}/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fullName, studentId, age, program, yearLevel, email, password, confirmPassword })
+        body: JSON.stringify({ fullName, studentId, birthDate, program, yearLevel, email, password, confirmPassword })
       });
 
       const data = await res.json();

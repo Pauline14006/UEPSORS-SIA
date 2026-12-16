@@ -121,7 +121,7 @@ public class AuthService {
             // Update fields in case the user corrected a typo
             existing.setFullName(request.getFullName());
             existing.setStudentId(request.getStudentId());
-            existing.setAge(request.getAge());
+            existing.setBirthDate(request.getBirthDate());
             existing.setProgram(request.getProgram());
             existing.setYearLevel(request.getYearLevel());
             existing.setPassword(passwordEncoder.encode(request.getPassword()));
@@ -145,7 +145,7 @@ public class AuthService {
         User user = new User();
         user.setFullName(request.getFullName());
         user.setStudentId(request.getStudentId());
-        user.setAge(request.getAge());
+        user.setBirthDate(request.getBirthDate());
         user.setProgram(request.getProgram());
         user.setYearLevel(request.getYearLevel());
         user.setEmail(normalizedEmail);
@@ -312,7 +312,7 @@ public class AuthService {
         User officer = new User();
         officer.setFullName(request.getFullName().trim().replaceAll("\\s+", " "));
         officer.setStudentId(request.getStudentId().trim());
-        officer.setAge(request.getAge());
+        officer.setBirthDate(request.getBirthDate());
         officer.setProgram(request.getProgram());
         officer.setYearLevel(request.getYearLevel());
         officer.setEmail(request.getEmail().toLowerCase().trim());
@@ -322,7 +322,7 @@ public class AuthService {
         officer.setIsVerified(true);
         userRepository.save(officer);
 
-        org.addOfficer(officer, title, LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.DAYS));
+        org.addOfficer(officer, title, java.time.LocalDate.now());
         organizationRepository.save(org);
         auditLogger.recordAccountChange(admin, "OFFICER_ACCOUNT_CREATED",
                 "Created the " + title + " account of " + org.getName() + " for " + officer.getFullName());
@@ -332,7 +332,7 @@ public class AuthService {
     // ─── MY ACCOUNT: profile details ───────────────────────
     /**
      * Updates the signed-in user's own details, for example after shifting programs.
-     * Students and officers (PIO, Editor-in-Chief) must keep a program, year level and age; the admin only has a name.
+     * Students and officers (PIO, Editor-in-Chief) must keep a program, year level and birth date; the admin only has a name.
      */
     @org.springframework.transaction.annotation.Transactional
     public User updateProfile(User user, UpdateProfileRequest request) {
@@ -342,8 +342,8 @@ public class AuthService {
                 throw new FieldValidationException("program", "Choose your program");
             if (request.getYearLevel() == null)
                 throw new FieldValidationException("yearLevel", "Choose your year level");
-            if (request.getAge() == null)
-                throw new FieldValidationException("age", "Enter your age");
+            if (request.getBirthDate() == null)
+                throw new FieldValidationException("birthDate", "Enter your birth date");
         }
 
         java.util.List<String> changes = new java.util.ArrayList<>();
@@ -362,9 +362,9 @@ public class AuthService {
                 changes.add("year level from " + user.getYearLevel() + " to " + request.getYearLevel());
                 user.setYearLevel(request.getYearLevel());
             }
-            if (!request.getAge().equals(user.getAge())) {
-                changes.add("age");
-                user.setAge(request.getAge());
+            if (!request.getBirthDate().equals(user.getBirthDate())) {
+                changes.add("birth date");
+                user.setBirthDate(request.getBirthDate());
             }
         }
         if (!changes.isEmpty()) {
