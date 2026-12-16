@@ -599,7 +599,7 @@
       <!-- SECTION 1: Student Info (from the student's account; the server uses the account, not these boxes) -->
       <div class="form-section">
         <div class="section-label">Student Information</div>
-        <p class="section-desc">These details come from your account. To change them, contact the system administrator.</p>
+        <p class="section-desc">These details come from your account. Shifted programs or moved up a year? Update them in <a href="account.html" style="color:#131045;font-weight:700;">My Account</a>.</p>
 
         <div class="grid-2">
           <div class="field">
@@ -654,7 +654,8 @@
 
           <div class="field full">
             <label for="previousExperience">Previous organization experience (optional)</label>
-            <textarea id="previousExperience" placeholder="List any organizations you've joined before..."></textarea>
+            <textarea id="previousExperience" placeholder="List any organizations you've joined before..." maxlength="2000"></textarea>
+            <div class="char-hint"><span id="experienceCount">0</span> / 2000</div>
           </div>
         </div>
       </div>
@@ -742,6 +743,9 @@
     });
     document.getElementById('skills').addEventListener('input', function () {
       document.getElementById('skillsCount').textContent = this.value.length;
+    });
+    document.getElementById('previousExperience').addEventListener('input', function () {
+      document.getElementById('experienceCount').textContent = this.value.length;
     });
 
     // ── Student details come from the account (the server uses the account, not these boxes) ──

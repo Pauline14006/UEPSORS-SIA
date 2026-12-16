@@ -121,14 +121,33 @@ public class AuthController {
     // ─── My profile (fills the application form) ─────────
     @GetMapping("/me")
     public ApiResponse<Map<String, Object>> me() {
-        User u = currentUser.get();
+        return new ApiResponse<>(true, "Profile retrieved", profile(currentUser.get()));
+    }
+
+    // ─── My Account: update details (e.g. after shifting programs) ──
+    @PutMapping("/me")
+    public ApiResponse<Map<String, Object>> updateMe(@Valid @RequestBody UpdateProfileRequest request) {
+        User updated = authService.updateProfile(currentUser.get(), request);
+        return new ApiResponse<>(true, "Your details were saved.", profile(updated));
+    }
+
+    // ─── My Account: change password ──────────────────────
+    @PutMapping("/me/password")
+    public ApiResponse<Object> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
+        authService.changePassword(currentUser.get(), request);
+        return new ApiResponse<>(true, "Your password was changed.");
+    }
+
+    private static Map<String, Object> profile(User u) {
         java.util.Map<String, Object> profile = new java.util.LinkedHashMap<>();
         profile.put("fullName", u.getFullName());
         profile.put("studentId", u.getStudentId());
         profile.put("email", u.getEmail());
         profile.put("program", u.getProgram());
         profile.put("yearLevel", u.getYearLevel());
+        profile.put("age", u.getAge());
         profile.put("role", u.getRole().name());
-        return new ApiResponse<>(true, "Profile retrieved", profile);
+        profile.put("organizationName", u.getOrganization() == null ? null : u.getOrganization().getName());
+        return profile;
     }
 }

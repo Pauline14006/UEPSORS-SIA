@@ -6,6 +6,7 @@ import com.uep.sors.entity.OtpCode;
 import com.uep.sors.entity.OtpCode.OtpType;
 import com.uep.sors.entity.Role;
 import com.uep.sors.entity.User;
+import com.uep.sors.messaging.AuditLogger;
 import com.uep.sors.messaging.EventPublisher;
 import com.uep.sors.repository.OrganizationRepository;
 import com.uep.sors.repository.OtpRepository;
@@ -37,6 +38,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final EventPublisher eventPublisher;
     private final OrganizationRepository organizationRepository;
+    private final AuditLogger auditLogger;
     private static final SecureRandom RANDOM = new SecureRandom();
 
     @Value("${DEMO_SKIP_OTP_EMAILS:}")
@@ -306,5 +308,69 @@ public class AuthService {
         userRepository.save(pio);
 
         return "PIO account created successfully.";
+    }
+
+    // ─── MY ACCOUNT: profile details ───────────────────────
+    /**
+     * Updates the signed-in user's own details, for example after shifting programs.
+     * Students and PIOs must keep a program, year level and age; staff accounts only have a name.
+     */
+    @org.springframework.transaction.annotation.Transactional
+    public User updateProfile(User user, UpdateProfileRequest request) {
+        boolean student = user.getRole() == Role.STUDENT || user.getRole() == Role.PIO;
+        if (student) {
+            if (request.getProgram() == null || request.getProgram().isBlank())
+                throw new FieldValidationException("program", "Choose your program");
+            if (request.getYearLevel() == null)
+                throw new FieldValidationException("yearLevel", "Choose your year level");
+            if (request.getAge() == null)
+                throw new FieldValidationException("age", "Enter your age");
+        }
+
+        java.util.List<String> changes = new java.util.ArrayList<>();
+        String fullName = request.getFullName().trim().replaceAll("\\s+", " ");
+        if (!fullName.equals(user.getFullName())) {
+            changes.add("name");
+            user.setFullName(fullName);
+        }
+        if (student) {
+            String program = request.getProgram().trim();
+            if (!program.equals(user.getProgram())) {
+                changes.add("program from " + user.getProgram() + " to " + program);
+                user.setProgram(program);
+            }
+            if (!request.getYearLevel().equals(user.getYearLevel())) {
+                changes.add("year level from " + user.getYearLevel() + " to " + request.getYearLevel());
+                user.setYearLevel(request.getYearLevel());
+            }
+            if (!request.getAge().equals(user.getAge())) {
+                changes.add("age");
+                user.setAge(request.getAge());
+            }
+        }
+        if (!changes.isEmpty()) {
+            userRepository.save(user);
+            auditLogger.recordAccountChange(user, "PROFILE_UPDATED", "Changed " + String.join(", ", changes));
+        }
+        return user;
+    }
+
+    // ─── MY ACCOUNT: change password ───────────────────────
+    @org.springframework.transaction.annotation.Transactional
+    public void changePassword(User user, ChangePasswordRequest request) {
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword()))
+            throw new FieldValidationException("currentPassword", "Current password is incorrect");
+        try {
+            validatePassword(request.getNewPassword());
+        } catch (FieldValidationException e) {
+            throw new FieldValidationException("newPassword", e.getMessage());
+        }
+        if (passwordEncoder.matches(request.getNewPassword(), user.getPassword()))
+            throw new FieldValidationException("newPassword", "Choose a password different from your current one");
+        if (!request.getNewPassword().equals(request.getConfirmPassword()))
+            throw new FieldValidationException("confirmPassword", "Passwords do not match");
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
+        auditLogger.recordAccountChange(user, "PASSWORD_CHANGED", "Changed their password");
     }
 }
