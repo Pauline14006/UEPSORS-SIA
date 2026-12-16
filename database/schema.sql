@@ -2,8 +2,14 @@
 -- UEP Student Organization Registration System (UEP SORS)
 -- Database schema: 9 tables in Third Normal Form (3NF)
 --
--- Standard SQL. Runs on H2 (the database the system uses) and on MySQL 8.0.16 or later
--- (the first MySQL version that enforces CHECK constraints).
+-- Standard SQL. Runs on MySQL 8.0.16 or later (the first MySQL version that enforces CHECK
+-- constraints), on MariaDB 10.2 or later (the MySQL server bundled with XAMPP), and on H2.
+-- Date-time columns are DATETIME(6), not TIMESTAMP: XAMPP's MariaDB gives TIMESTAMP columns
+-- hidden defaults and auto-update rules, which DATETIME does not have.
+--
+-- To load it in MySQL Workbench or the XAMPP shell:
+--   CREATE DATABASE uep_sors CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+--   USE uep_sors;   then run this file, then sample-data.sql.
 -- Tables are created parents first, so every foreign key points to a table that exists.
 -- No ON DELETE rule is given, so the database refuses to delete a row that others still point to.
 --
@@ -19,8 +25,8 @@ CREATE TABLE organizations (
     description  TEXT,
     category     VARCHAR(20)  NOT NULL,
     logo_url     VARCHAR(500),
-    created_at   TIMESTAMP(6) NOT NULL,
-    updated_at   TIMESTAMP(6) NOT NULL,
+    created_at   DATETIME(6) NOT NULL,
+    updated_at   DATETIME(6) NOT NULL,
     CONSTRAINT pk_organizations PRIMARY KEY (id),
     CONSTRAINT uk_organizations_name UNIQUE (name),
     CONSTRAINT chk_organizations_category
@@ -46,8 +52,8 @@ CREATE TABLE users (
     is_verified      BOOLEAN      NOT NULL,
     is_demo_account  BOOLEAN      DEFAULT FALSE NOT NULL,
     organization_id  BIGINT,
-    created_at       TIMESTAMP(6) NOT NULL,
-    updated_at       TIMESTAMP(6) NOT NULL,
+    created_at       DATETIME(6) NOT NULL,
+    updated_at       DATETIME(6) NOT NULL,
     CONSTRAINT pk_users PRIMARY KEY (id),
     CONSTRAINT uk_users_student_id UNIQUE (student_id),
     CONSTRAINT uk_users_email UNIQUE (email),
@@ -68,7 +74,7 @@ CREATE TABLE organization_officers (
     organization_id  BIGINT       NOT NULL,
     position         VARCHAR(100) NOT NULL,
     date_elected     DATE         NOT NULL,
-    created_at       TIMESTAMP(6) NOT NULL,
+    created_at       DATETIME(6) NOT NULL,
     CONSTRAINT pk_organization_officers PRIMARY KEY (id),
     CONSTRAINT uk_officers_user_org UNIQUE (user_id, organization_id),
     CONSTRAINT fk_officers_user FOREIGN KEY (user_id) REFERENCES users (id),
@@ -81,12 +87,12 @@ CREATE TABLE organization_officers (
 CREATE TABLE registration_periods (
     id               BIGINT       NOT NULL AUTO_INCREMENT,
     organization_id  BIGINT       NOT NULL,
-    start_date       TIMESTAMP(6) NOT NULL,
-    end_date         TIMESTAMP(6) NOT NULL,
+    start_date       DATETIME(6) NOT NULL,
+    end_date         DATETIME(6) NOT NULL,
     is_active        BOOLEAN      NOT NULL,
     description      VARCHAR(500),
-    created_at       TIMESTAMP(6) NOT NULL,
-    updated_at       TIMESTAMP(6) NOT NULL,
+    created_at       DATETIME(6) NOT NULL,
+    updated_at       DATETIME(6) NOT NULL,
     CONSTRAINT pk_registration_periods PRIMARY KEY (id),
     CONSTRAINT chk_periods_dates CHECK (end_date > start_date),
     CONSTRAINT fk_periods_organization FOREIGN KEY (organization_id) REFERENCES organizations (id)
@@ -107,8 +113,8 @@ CREATE TABLE applications (
     previous_experience  TEXT,
     facebook_link        VARCHAR(500),
     status               VARCHAR(20)  NOT NULL,
-    submitted_at         TIMESTAMP(6) NOT NULL,
-    reviewed_at          TIMESTAMP(6),
+    submitted_at         DATETIME(6) NOT NULL,
+    reviewed_at          DATETIME(6),
     reviewed_by          BIGINT,
     review_notes         VARCHAR(500),
     CONSTRAINT pk_applications PRIMARY KEY (id),
@@ -132,8 +138,8 @@ CREATE TABLE events (
     title            VARCHAR(255) NOT NULL,
     description      TEXT,
     location         VARCHAR(255),
-    event_date       TIMESTAMP(6),
-    created_at       TIMESTAMP(6) NOT NULL,
+    event_date       DATETIME(6),
+    created_at       DATETIME(6) NOT NULL,
     CONSTRAINT pk_events PRIMARY KEY (id),
     CONSTRAINT fk_events_organization FOREIGN KEY (organization_id) REFERENCES organizations (id)
 );
@@ -151,9 +157,9 @@ CREATE TABLE articles (
     category         VARCHAR(20)  NOT NULL,
     image_url        VARCHAR(500),
     source_url       VARCHAR(500),
-    published_at     TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    created_at       TIMESTAMP(6) NOT NULL,
-    updated_at       TIMESTAMP(6) NOT NULL,
+    published_at     DATETIME(6) DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    created_at       DATETIME(6) NOT NULL,
+    updated_at       DATETIME(6) NOT NULL,
     CONSTRAINT pk_articles PRIMARY KEY (id),
     CONSTRAINT chk_articles_category CHECK (category IN ('News', 'Event', 'Achievement', 'Announcement')),
     CONSTRAINT fk_articles_organization FOREIGN KEY (organization_id) REFERENCES organizations (id),
@@ -169,9 +175,9 @@ CREATE TABLE otp_codes (
     email       VARCHAR(255) NOT NULL,
     code        VARCHAR(6)   NOT NULL,
     type        VARCHAR(10)  NOT NULL,
-    expires_at  TIMESTAMP(6) NOT NULL,
+    expires_at  DATETIME(6) NOT NULL,
     is_used     BOOLEAN      NOT NULL,
-    created_at  TIMESTAMP(6) NOT NULL,
+    created_at  DATETIME(6) NOT NULL,
     CONSTRAINT pk_otp_codes PRIMARY KEY (id),
     CONSTRAINT chk_otp_codes_type CHECK (type IN ('LOGIN', 'REGISTER'))
 );
@@ -186,7 +192,7 @@ CREATE TABLE audit_logs (
     entity_id      BIGINT,
     actor_user_id  BIGINT,
     details        VARCHAR(1000),
-    created_at     TIMESTAMP(6)  NOT NULL,
+    created_at     DATETIME(6)  NOT NULL,
     CONSTRAINT pk_audit_logs PRIMARY KEY (id),
     CONSTRAINT fk_audit_logs_actor FOREIGN KEY (actor_user_id) REFERENCES users (id)
 );
