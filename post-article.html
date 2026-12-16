@@ -423,7 +423,7 @@
 <div class="not-authorized" id="notAuthorized">
   <div class="icon">🔒</div>
   <h2>Access Restricted</h2>
-  <p>This page is only accessible to PIOs and the Editor in Chief.</p>
+  <p>This page is only for organization officers: a PIO, or The Pillar’s Editor-in-Chief.</p>
   <a href="login.html" style="display:inline-block; padding:11px 28px; background:var(--gold); color:var(--navy); border-radius:50px; font-family:'Poppins',sans-serif; font-weight:700; text-decoration:none;">Go to Login</a>
 </div>
 
@@ -450,6 +450,11 @@
         <option value="Events">Events</option>
         <option value="Announcements">Announcements</option>
       </select>
+    </div>
+
+    <div class="form-group" id="postForGroup" style="display:none;">
+      <label for="articlePostFor">Post for *</label>
+      <select id="articlePostFor"></select>
     </div>
 
     <div class="form-group">
@@ -538,14 +543,34 @@ window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('pioDashLink').style.display = 'block';
   } else {
     document.getElementById('navTitle').textContent = 'UEP SORS Editor';
-    document.getElementById('roleBadge').textContent = 'EDITOR IN CHIEF';
+    document.getElementById('roleBadge').textContent = 'EDITOR-IN-CHIEF';
     document.getElementById('heroLabel').textContent = 'Editorial Management';
-    document.getElementById('heroTitle').textContent = 'Post a Campus Article';
+    document.getElementById('heroTitle').textContent = 'Post for Your Publication or Campus News';
+    document.getElementById('pioDashLink').style.display = 'block';
+    setupPostFor();
   }
 
   document.getElementById('mainContent').style.display = 'block';
   loadMyArticles();
 });
+
+function isEditor() {
+  return currentRole === 'ROLE_EDITOR_IN_CHIEF' || currentRole === 'EDITOR_IN_CHIEF';
+}
+
+// The Editor-in-Chief chooses between their publication and campus-wide news.
+async function setupPostFor() {
+  const select = document.getElementById('articlePostFor');
+  let orgName = 'My publication';
+  try {
+    const org = await (await fetch(`${SORS_CONFIG.ORGS_API}/${currentOrgId}`)).json();
+    if (org && org.name) orgName = org.name;
+  } catch (e) {}
+  select.innerHTML = '';
+  if (currentOrgId) select.add(new Option(orgName, String(currentOrgId)));
+  select.add(new Option('Campus-wide news (no organization)', ''));
+  document.getElementById('postForGroup').style.display = '';
+}
 
 function previewImage(url) {
   const preview = document.getElementById('imagePreview');
@@ -567,7 +592,11 @@ async function loadMyArticles() {
     const res = await fetch(url, {
       headers: { 'Authorization': `Bearer ${token}` }
     });
-    const articles = await res.json();
+    let articles = await res.json();
+    // The Editor-in-Chief manages the publication's articles and campus-wide news (no organization).
+    if (isEditor() && Array.isArray(articles)) {
+      articles = articles.filter(a => !a.organizationId || a.organizationId === currentOrgId);
+    }
 
     if (!articles || articles.length === 0) {
       document.getElementById('articlesList').innerHTML = `
@@ -585,7 +614,7 @@ async function loadMyArticles() {
           <div class="article-meta-text">By ${a.authorName || 'Unknown'} · ${new Date(a.createdAt).toLocaleDateString('en-PH', {year:'numeric', month:'long', day:'numeric'})}</div>
         </div>
         <div class="article-actions">
-          <button class="btn-edit" onclick="editArticle(${a.id}, '${encodeURIComponent(a.title)}', '${encodeURIComponent(a.content)}', '${a.category}', '${a.imageUrl || ''}')">Edit</button>
+          <button class="btn-edit" onclick="editArticle(${a.id}, '${encodeURIComponent(a.title)}', '${encodeURIComponent(a.content)}', '${a.category}', '${a.imageUrl || ''}', ${a.organizationId || 'null'})">Edit</button>
           <button class="btn-del" onclick="deleteArticle(${a.id})">Delete</button>
         </div>
       </div>
@@ -620,7 +649,8 @@ async function submitArticle() {
     category,
     imageUrl: imageUrl || null,
     authorName: studentName,
-    organizationId: (currentRole === 'ROLE_PIO' || currentRole === 'PIO') ? currentOrgId : null
+    organizationId: (currentRole === 'ROLE_PIO' || currentRole === 'PIO') ? currentOrgId
+      : (document.getElementById('articlePostFor').value ? Number(document.getElementById('articlePostFor').value) : null)
   };
 
   try {
@@ -654,8 +684,9 @@ async function submitArticle() {
   }
 }
 
-function editArticle(id, title, content, category, imageUrl) {
+function editArticle(id, title, content, category, imageUrl, organizationId) {
   editingArticleId = id;
+  if (isEditor()) document.getElementById('articlePostFor').value = organizationId ? String(organizationId) : '';
   document.getElementById('articleTitle').value = decodeURIComponent(title);
   document.getElementById('articleContent').value = decodeURIComponent(content);
   document.getElementById('articleCategory').value = category;

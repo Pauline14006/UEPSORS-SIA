@@ -1,7 +1,9 @@
 # UEP Student Organization Registration System (UEP SORS)
 
-Students browse UEP organizations and apply online. PIOs review applications for their own
-organization, and administrators manage organizations, registration periods and PIO accounts.
+Students browse UEP organizations and apply online. Each organization has one officer account
+that reviews its applications and posts its news: a PIO, or for the student publication
+(The Pillar) an Editor-in-Chief, who may also post campus-wide news. Administrators manage
+organizations, registration periods and officer accounts.
 
 ## Architecture
 
@@ -10,7 +12,7 @@ security filter chain is the hub, and the subsystems are its spokes:
 
 | Subsystem | Main endpoints |
 |---|---|
-| Identity and Access | `/api/auth/*` (register, login, OTP, create-pio) |
+| Identity and Access | `/api/auth/*` (register, login, OTP, create-officer, my account) |
 | Organization and Content Directory | `/api/organizations`, `/api/events`, `/api/articles` |
 | Membership Application and Review | `/api/applications`, `/api/registration-periods` |
 | Notification | RabbitMQ queue `notification.email` (DLQ `notification.email.dlq`) |
@@ -43,27 +45,43 @@ mvnw test
 
 TC-01 to TC-11 cover login with OTP, RBAC, JWT and bcrypt, foreign key integrity, retries and
 the DLQ with a mocked Brevo API, caching, the registration window and duplicate rules, an
-end-to-end apply-and-approve flow, and log masking.
+end-to-end apply-and-approve flow, and log masking. TC-12 covers field-by-field input
+validation, TC-13 the My Account page, and TC-14 the officer roles (one officer account per
+organization, Editor-in-Chief only for the publication, each officer limited to their own organization).
 
 ## Demo accounts
 
-Log in with the student ID or the email. Every account except Admin gets a 6-digit login code
-by email (two-step login). The `@uep.edu.ph` addresses below are not real inboxes, so on a
-deployment the accounts marked "No code" must be listed in `DEMO_SKIP_OTP_EMAILS`.
+Log in with the student ID or the email. Accounts with made-up `@uep.edu.ph` inboxes are
+marked as demo accounts in the database and sign in **without a login code**. The two accounts
+whose email comes from `SEED_STUDENT_EMAIL` / `SEED_PIO_EMAIL` use real team inboxes and get a
+6-digit code by email, to show the two-step login. Accounts made through sign-up or by the
+admin always get a code.
 
 | Role | Student ID | Email | Password | Login code |
 |---|---|---|---|---|
 | Admin | 000000 | admin@uep.edu.ph | Admin@1234 | No code |
-| Editor-in-Chief | 000001 | editorinchief@uep.edu.ph | Editor@1234 | No code |
+| Editor-in-Chief (The Pillar) | 240127 | editorinchief@uep.edu.ph | Editor@1234 | No code |
+| PIO (Balangaw) | 240124 | `SEED_PIO_EMAIL` (default pio@uep.edu.ph) | Pio@12345 | Emailed |
 | PIO (Red Cross Youth) | 240125 | pio.redcross@uep.edu.ph | Pio@12345 | No code |
 | Student (has sample applications) | 240126 | student2@uep.edu.ph | Student@1234 | No code |
-| PIO (Balangaw) | 240124 | `SEED_PIO_EMAIL` (default pio@uep.edu.ph) | Pio@12345 | Emailed, to show two-step login |
-| Student | 240123 | `SEED_STUDENT_EMAIL` (default student@uep.edu.ph) | Student@1234 | Emailed, to show two-step login |
+| Student | 240123 | `SEED_STUDENT_EMAIL` (default student@uep.edu.ph) | Student@1234 | Emailed |
 
-On the Render deployment, `DEMO_SKIP_OTP_EMAILS` is
-`editorinchief@uep.edu.ph,pio.redcross@uep.edu.ph,student2@uep.edu.ph`, and the two
-emailed accounts use real team inboxes; ask the team for their codes, or log in with
-the "No code" accounts.
+Every other organization also has a PIO demo account (password `Pio@12345`, no code):
+
+| Organization | PIO | Student ID | Email |
+|---|---|---|---|
+| University Performing Arts Organization (UPAO) | Bea Flores | 240128 | pio.upao@uep.edu.ph |
+| Campus Ministry Organization (CMO) | Joshua Garcia | 240129 | pio.cmo@uep.edu.ph |
+| Eagle Scout Organization of Northern Samar (ESANAS) | Kyla Ramirez | 240130 | pio.esanas@uep.edu.ph |
+| Bayanihan Youth For Peace | Miguel Navarro | 240131 | pio.bayanihan@uep.edu.ph |
+| Upsilon Phi Sigma | Rafael Lim | 240132 | pio.upsilon@uep.edu.ph |
+| CFC-Youth for Christ | Daniel Santiago | 240133 | pio.cfc@uep.edu.ph |
+| Leyte Samar Student Organization (LEYSAM) | Camille Ocampo | 240134 | pio.leysam@uep.edu.ph |
+| Sinag ng Hilaga | Andrea Salazar | 240135 | pio.sinag@uep.edu.ph |
+| Kappa Nu Gamma | Bianca Rivera | 240136 | pio.kappa@uep.edu.ph |
+| Physical Education Student Association (PESA) | Jerome Pascual | 240137 | pio.pesa@uep.edu.ph |
+
+`DEMO_SKIP_OTP_EMAILS` still works for extra addresses, but the demo accounts no longer need it.
 
 Registration is open for most organizations, closed for Kappa Nu Gamma, and opens in two
 weeks for PESA, so every case can be shown in the demo.

@@ -4,17 +4,16 @@ import com.uep.sors.config.CacheConfig;
 import com.uep.sors.dto.EventDTO;
 import com.uep.sors.dto.EventRequest;
 import com.uep.sors.entity.Event;
-import com.uep.sors.entity.Role;
 import com.uep.sors.entity.User;
 import com.uep.sors.exception.NotFoundException;
 import com.uep.sors.repository.EventRepository;
 import com.uep.sors.repository.OrganizationRepository;
 import com.uep.sors.security.CurrentUser;
+import com.uep.sors.security.OfficerScope;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -68,12 +67,9 @@ public class EventService {
         eventRepository.delete(e);
     }
 
-    /** A PIO may only manage events of their own organization. */
+    /** Officers may only change events within their scope (see OfficerScope). */
     private static void checkOwnership(Event e, User user) {
-        if (user.getRole() == Role.PIO && (e.getOrganization() == null
-                || !e.getOrganization().getId().equals(user.getOrganizationId()))) {
-            throw new AccessDeniedException("PIOs can only manage their own organization's events.");
-        }
+        OfficerScope.check(user, e.getOrganization() == null ? null : e.getOrganization().getId(), "events");
     }
 
     private void apply(Event e, EventRequest r, User user) {
@@ -81,7 +77,7 @@ public class EventService {
         e.setDescription(r.description());
         e.setLocation(r.location());
         e.setEventDate(r.eventDate());
-        Long orgId = user.getRole() == Role.PIO ? user.getOrganizationId() : r.organizationId();
+        Long orgId = OfficerScope.target(user, r.organizationId(), "events");
         e.setOrganization(orgId == null ? null : organizationRepository.findById(orgId)
                 .orElseThrow(() -> new NotFoundException("Organization not found")));
     }

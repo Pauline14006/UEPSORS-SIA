@@ -12,6 +12,9 @@ import java.util.List;
 @Table(name = "organizations")
 public class Organization {
 
+    /** Category of a student publication; its officer account is an Editor-in-Chief instead of a PIO. */
+    public static final String PUBLICATION = "Publication";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -43,6 +46,11 @@ public class Organization {
     public String getLogoUrl() { return logoUrl; }
     public void setLogoUrl(String logoUrl) { this.logoUrl = logoUrl; }
     public List<OrganizationOfficer> getOfficers() { return officers; }
+
+    public boolean isPublication() { return PUBLICATION.equalsIgnoreCase(category); }
+
+    /** The kind of officer account this organization gets: Editor-in-Chief for a publication, otherwise PIO. */
+    public Role officerRole() { return isPublication() ? Role.EDITOR_IN_CHIEF : Role.PIO; }
 
     /** Adds an officer, keeping the bidirectional link consistent. */
     public void addOfficer(User user, String position, java.time.LocalDateTime dateElected) {

@@ -287,10 +287,8 @@
       }
       if (role === 'ROLE_ADMIN' || role === 'ADMIN') {
         window.location.href = 'adminreg.html';
-      } else if (role === 'ROLE_PIO' || role === 'PIO') {
+      } else if (role === 'ROLE_PIO' || role === 'PIO' || role === 'ROLE_EDITOR_IN_CHIEF' || role === 'EDITOR_IN_CHIEF') {
         window.location.href = 'pio-dashboard.html';
-      } else if (role === 'ROLE_EDITOR_IN_CHIEF' || role === 'EDITOR_IN_CHIEF') {
-        window.location.href = 'post-article.html';
       } else {
         window.location.href = 'dashboard.html';
       }

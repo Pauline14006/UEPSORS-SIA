@@ -59,7 +59,7 @@ public class SecurityConfig {
                                 "/api/auth/login", "/api/auth/verify-login",
                                 "/api/auth/guest", "/api/auth/resend-otp",
                                 "/api/health", "/h2-console/**", "/error").permitAll()
-                        .requestMatchers("/api/auth/create-pio", "/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/auth/create-officer", "/api/auth/create-pio", "/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((req, res, e) ->

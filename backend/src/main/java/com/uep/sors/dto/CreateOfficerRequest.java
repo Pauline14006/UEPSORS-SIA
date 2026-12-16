@@ -5,9 +5,9 @@ import com.uep.sors.validation.OfficialProgram;
 import jakarta.validation.constraints.*;
 import lombok.Data;
 
-/** Admin form for a new PIO account; same field rules as sign-up. */
+/** Admin form for an organization's officer account (PIO, or Editor-in-Chief for a publication); same field rules as sign-up. */
 @Data
-public class CreatePioRequest {
+public class CreateOfficerRequest {
 
     @NotBlank(message = "Enter the full name")
     @Size(max = 100, message = "Full name must be at most 100 characters")

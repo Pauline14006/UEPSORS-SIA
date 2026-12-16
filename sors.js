@@ -149,11 +149,9 @@ function getSidebarLinks() {
   if (role === 'ROLE_ADMIN' || role === 'ADMIN') {
     return [['Home', 'dashboard.html'], ['Applications', 'adminreg.html'], ['My Account', 'account.html']];
   }
-  if (role === 'ROLE_PIO' || role === 'PIO') {
+  // PIOs and the publication's Editor-in-Chief both run one organization, so they share the same menu.
+  if (role === 'ROLE_PIO' || role === 'PIO' || role === 'ROLE_EDITOR_IN_CHIEF' || role === 'EDITOR_IN_CHIEF') {
     return [['Dashboard', 'dashboard.html'], ['My Org', 'pio-dashboard.html'], ['Post Article', 'post-article.html'], ['My Account', 'account.html']];
-  }
-  if (role === 'ROLE_EDITOR_IN_CHIEF' || role === 'EDITOR_IN_CHIEF') {
-    return [['Home', 'dashboard.html'], ['Post Article', 'post-article.html'], ['My Account', 'account.html']];
   }
   return [['Home', 'dashboard.html'], ['Organizations', 'org.html'], ['My Applications', 'apphistory.html'], ['My Account', 'account.html']];
 }
@@ -219,7 +217,7 @@ document.addEventListener('keydown', function(e) {
   }
 });
 /* ============================================================
-   Form feedback (sign-up, login, application, Create PIO)
+   Form feedback (sign-up, login, application, Create Officer Account)
    A field with a problem turns red with a short reason under it:
    checked when you leave the field, live while you fix it, and
    again on submit. Server answers ({errors: {field: message}})

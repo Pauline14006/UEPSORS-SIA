@@ -27,7 +27,7 @@ class TC07_CacheTest extends IntegrationTestBase {
         clearInvocations(organizationRepository);
 
         long start = System.nanoTime();
-        mvc.perform(get("/api/organizations")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(12));
+        mvc.perform(get("/api/organizations")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(13));
         long firstMs = (System.nanoTime() - start) / 1_000_000;
 
         start = System.nanoTime();

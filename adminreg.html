@@ -209,6 +209,10 @@
     }
 
     .msg-error { background: #fef2f2; color: #dc2626; border: 1px solid #fca5a5; }
+    .officer-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .officer-table th { text-align: left; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); padding: 8px 10px; border-bottom: 2px solid var(--gray-border); }
+    .officer-table td { padding: 10px; border-bottom: 1px solid var(--gray-border); color: var(--navy); }
+    .officer-role { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 50px; background: #fff8d6; color: #8a6d00; white-space: nowrap; }
     .msg-success { background: #ecfdf5; color: #059669; border: 1px solid #6ee7b7; }
     .msg-loading { background: var(--gold-light); color: var(--navy); border: 1px solid var(--gold); }
 
@@ -650,14 +654,15 @@
     </div>
   </div>
 
-  <!-- MANAGE PIOs SECTION -->
+  <!-- OFFICER ACCOUNTS SECTION -->
   <div class="detail-card" id="piоSection" style="margin-bottom:28px;">
     <div class="detail-header">
-      <h2>👥 Manage PIOs</h2>
-      <button class="btn btn-gold" onclick="togglePioForm()">+ Create New PIO</button>
+      <h2>👥 Officer Accounts</h2>
+      <button class="btn btn-gold" onclick="togglePioForm()">+ Create Officer Account</button>
     </div>
+    <p style="font-size:13px; color:var(--text-muted); margin:-4px 0 16px; line-height:1.6;">Each organization has exactly one officer account that reviews its applications and posts its news: an <strong>Editor-in-Chief</strong> for the publication (The Pillar) and a <strong>PIO</strong> for every other organization.</p>
 
-    <!-- Create PIO Form -->
+    <!-- Create Officer Account form -->
     <div id="pioForm" style="display:none;">
       <div class="detail-grid">
         <div class="detail-field">
@@ -670,7 +675,7 @@
         </div>
         <div class="detail-field">
           <label>Email</label>
-          <input type="email" id="pioEmail" class="detail-value" style="border:2px solid var(--gray-border); border-radius:8px; font-family:'Poppins',sans-serif; font-size:14px; outline:none; cursor:text;" placeholder="pio@email.com">
+          <input type="email" id="pioEmail" class="detail-value" style="border:2px solid var(--gray-border); border-radius:8px; font-family:'Poppins',sans-serif; font-size:14px; outline:none; cursor:text;" placeholder="officer@email.com">
         </div>
         <div class="detail-field">
           <label>Password</label>
@@ -700,18 +705,19 @@
           <select id="pioOrgId" class="detail-value" style="border:2px solid var(--gray-border); border-radius:8px; font-family:'Poppins',sans-serif; font-size:14px; outline:none; cursor:pointer;">
             <option value="">-- Select Organization --</option>
           </select>
+          <p id="officerRoleHint" style="font-size:12px; color:var(--text-muted); margin-top:6px;"></p>
         </div>
       </div>
       <div id="pioMsgContainer"></div>
       <div class="button-group">
-        <button class="btn btn-approve" onclick="createPio()">Create PIO Account</button>
+        <button class="btn btn-approve" onclick="createPio()">Create Account</button>
         <button class="btn btn-gold" onclick="togglePioForm()">Cancel</button>
       </div>
     </div>
 
     <!-- PIOs List -->
     <div id="piosList" style="margin-top:16px;">
-      <p style="font-size:13px; color:var(--text-muted);">Click "+ Create New PIO" to add a PIO for an organization.</p>
+      <p style="font-size:13px; color:var(--text-muted);">Loading officer accounts…</p>
     </div>
   </div>
 
@@ -847,6 +853,7 @@ window.addEventListener('DOMContentLoaded', () => {
   if (token) {
     adminToken = token;
     loadOrganizations();
+    loadOfficerAccounts();
   } else {
     showAdminLogin();
   }
@@ -916,6 +923,7 @@ async function adminLogin() {
         localStorage.setItem('sors_admin_token', data1.token);
         document.getElementById('adminLoginModal').classList.remove('show');
         loadOrganizations();
+        loadOfficerAccounts();
         return;
     }
 
@@ -996,6 +1004,7 @@ async function adminVerifyOtp() {
     // Close modal and load dashboard
     document.getElementById('adminLoginModal').classList.remove('show');
     loadOrganizations();
+    loadOfficerAccounts();
 
   } catch (err) {
     errorEl.textContent = 'Could not connect to the server.';
@@ -1250,7 +1259,7 @@ function togglePioForm() {
   }
 }
 
-// Live feedback on the Create PIO form; server field names map to these element ids.
+// Live feedback on the Create Officer Account form; server field names map to these element ids.
 const PIO_FIELDS = {
   fullName: 'pioFullName', studentId: 'pioStudentId', email: 'pioEmail', password: 'pioPassword',
   age: 'pioAge', program: 'pioProgram', yearLevel: 'pioYearLevel', organizationId: 'pioOrgId',
@@ -1259,28 +1268,56 @@ const pioForm = SorsForm.attach(Object.fromEntries(Object.entries(PIO_FIELDS).ma
 ['pioStudentId', 'pioAge'].forEach(id => document.getElementById(id)
   .addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, ''); }));
 
+// The officer account of each organization, read from its officer list (position PIO or Editor-in-Chief).
+const OFFICER_POSITIONS = ['PIO', 'Editor-in-Chief'];
+function officerOf(org) {
+  return (org.officerDetails || []).find(o => OFFICER_POSITIONS.includes(o.position)) || null;
+}
+const isPublication = org => (org.category || '').toLowerCase() === 'publication';
+let officerOrgs = [];
+
 async function populatePioOrgDropdown() {
+  const select = document.getElementById('pioOrgId');
+  select.innerHTML = '<option value="">-- Select Organization --</option>';
   try {
-    const res = await fetch(ORGS_API);
-    const orgs = await res.json();
-    const select = document.getElementById('pioOrgId');
-    select.innerHTML = '<option value="">-- Select Organization --</option>';
-    orgs.forEach(org => {
-      const option = document.createElement('option');
-      option.value = org.id;
-      option.textContent = org.name;
+    officerOrgs = await (await fetch(ORGS_API)).json();
+    officerOrgs.forEach(org => {
+      const taken = officerOf(org);
+      const option = new Option(taken ? `${org.name} (has ${taken.position}: ${taken.fullName})` : org.name, org.id);
+      option.disabled = !!taken;
       select.appendChild(option);
     });
   } catch (err) {
-    // Fallback
-    const select = document.getElementById('pioOrgId');
-    select.innerHTML = '<option value="">-- Select Organization --</option>';
-    [1,2,3].forEach(i => {
-      const option = document.createElement('option');
-      option.value = i;
-      option.textContent = `Organization ${i}`;
-      select.appendChild(option);
-    });
+    document.getElementById('officerRoleHint').textContent = 'Could not load organizations. Refresh the page.';
+  }
+  updateOfficerRoleHint();
+}
+
+// Tells the admin which kind of account the chosen organization gets.
+function updateOfficerRoleHint() {
+  const org = officerOrgs.find(o => String(o.id) === document.getElementById('pioOrgId').value);
+  document.getElementById('officerRoleHint').textContent = !org ? 'Organizations that already have an officer account cannot be chosen.'
+    : isPublication(org) ? `${org.name} is a publication, so this creates its Editor-in-Chief account.`
+    : `This creates the PIO account of ${org.name}.`;
+}
+document.getElementById('pioOrgId').addEventListener('change', updateOfficerRoleHint);
+
+// Table of every organization and its officer account.
+async function loadOfficerAccounts() {
+  const box = document.getElementById('piosList');
+  try {
+    const orgs = await (await fetch(ORGS_API)).json();
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    box.innerHTML = `<div style="overflow-x:auto;"><table class="officer-table">
+      <thead><tr><th>Organization</th><th>Account</th><th>Officer</th></tr></thead>
+      <tbody>${orgs.map(org => {
+        const o = officerOf(org);
+        const role = isPublication(org) ? 'Editor-in-Chief' : 'PIO';
+        return `<tr><td>${esc(org.name)}</td><td><span class="officer-role">${role}</span></td>
+          <td>${o ? esc(o.fullName) : '<span style="color:#c53030;font-weight:600;">None yet</span>'}</td></tr>`;
+      }).join('')}</tbody></table></div>`;
+  } catch (err) {
+    box.innerHTML = '<p style="font-size:13px; color:#c53030;">Could not load officer accounts.</p>';
   }
 }
 
@@ -1298,7 +1335,7 @@ async function createPio() {
   if (!pioForm.validate()) return;
 
   try {
-    const res = await fetch(`${API_BASE}/auth/create-pio`, {
+    const res = await fetch(`${API_BASE}/auth/create-officer`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1310,7 +1347,12 @@ async function createPio() {
     const data = await res.json();
 
     if (res.ok && data.success) {
-      document.getElementById('pioMsgContainer').innerHTML = `<div class="msg msg-success">✅ PIO account created successfully!</div>`;
+      const ok = document.createElement('div');
+      ok.className = 'msg msg-success';
+      ok.textContent = '✅ ' + data.message;
+      document.getElementById('pioMsgContainer').replaceChildren(ok);
+      loadOfficerAccounts();
+      populatePioOrgDropdown();
       // Clear form
       ['pioFullName','pioStudentId','pioEmail','pioPassword','pioAge','pioProgram'].forEach(id => {
         document.getElementById(id).value = '';
@@ -1321,7 +1363,7 @@ async function createPio() {
     } else if (!pioForm.showServer(data.errors, PIO_FIELDS)) {
       const box = document.createElement('div');
       box.className = 'msg msg-error';
-      box.textContent = '❌ ' + (data.message || 'Failed to create PIO.');
+      box.textContent = '❌ ' + (data.message || 'Could not create the account.');
       document.getElementById('pioMsgContainer').replaceChildren(box);
     }
   } catch (err) {
