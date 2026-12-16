@@ -47,14 +47,23 @@ end-to-end apply-and-approve flow, and log masking.
 
 ## Demo accounts
 
-| Role | Email | Password |
-|---|---|---|
-| Admin | admin@uep.edu.ph | Admin@1234 |
-| Editor-in-Chief | editorinchief@uep.edu.ph | Editor@1234 |
-| PIO (Balangaw) | pio@uep.edu.ph | Pio@12345 |
-| PIO (Red Cross Youth) | pio.redcross@uep.edu.ph | Pio@12345 |
-| Student | student@uep.edu.ph | Student@1234 |
-| Student (has sample applications) | student2@uep.edu.ph | Student@1234 |
+Log in with the student ID or the email. Every account except Admin gets a 6-digit login code
+by email (two-step login). The `@uep.edu.ph` addresses below are not real inboxes, so on a
+deployment the accounts marked "No code" must be listed in `DEMO_SKIP_OTP_EMAILS`.
+
+| Role | Student ID | Email | Password | Login code |
+|---|---|---|---|---|
+| Admin | 000000 | admin@uep.edu.ph | Admin@1234 | No code |
+| Editor-in-Chief | 000001 | editorinchief@uep.edu.ph | Editor@1234 | No code |
+| PIO (Red Cross Youth) | 240125 | pio.redcross@uep.edu.ph | Pio@12345 | No code |
+| Student (has sample applications) | 240126 | student2@uep.edu.ph | Student@1234 | No code |
+| PIO (Balangaw) | 240124 | `SEED_PIO_EMAIL` (default pio@uep.edu.ph) | Pio@12345 | Emailed, to show two-step login |
+| Student | 240123 | `SEED_STUDENT_EMAIL` (default student@uep.edu.ph) | Student@1234 | Emailed, to show two-step login |
+
+On the Render deployment, `DEMO_SKIP_OTP_EMAILS` is
+`editorinchief@uep.edu.ph,pio.redcross@uep.edu.ph,student2@uep.edu.ph`, and the two
+emailed accounts use real team inboxes; ask the team for their codes, or log in with
+the "No code" accounts.
 
 Registration is open for most organizations, closed for Kappa Nu Gamma, and opens in two
 weeks for PESA, so every case can be shown in the demo.
