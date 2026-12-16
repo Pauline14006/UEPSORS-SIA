@@ -152,10 +152,10 @@ public class ApplicationService {
         return applicationRepository.findById(id).orElseThrow(() -> new NotFoundException("Application not found"));
     }
 
-    /** RBAC scope: a PIO only sees and decides on applications to their own organization. */
+    /** RBAC scope: an officer (PIO or Editor-in-Chief) only sees and decides on applications to their own organization. */
     private static void checkPioScope(Long organizationId, User user) {
-        if (user.getRole() == Role.PIO && !organizationId.equals(user.getOrganizationId())) {
-            throw new AccessDeniedException("PIOs can only manage applications to their own organization.");
+        if (user.getRole().isOrganizationOfficer() && !organizationId.equals(user.getOrganizationId())) {
+            throw new AccessDeniedException("Officers can only manage applications to their own organization.");
         }
     }
 }

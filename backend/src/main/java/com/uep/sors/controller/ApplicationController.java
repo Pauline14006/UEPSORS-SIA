@@ -38,14 +38,14 @@ public class ApplicationController {
                 applicationService.getMyApplications(currentUser.get()));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'PIO', 'STUDENT')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PIO', 'EDITOR_IN_CHIEF', 'STUDENT')")
     @GetMapping("/{id}")
     public ApiResponse<Application> getApplicationById(@PathVariable Long id) {
         return new ApiResponse<>(true, "Application retrieved successfully",
                 applicationService.getApplicationById(id, currentUser.get()));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'PIO')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PIO', 'EDITOR_IN_CHIEF')")
     @GetMapping("/organization/{organizationId}")
     public ApiResponse<List<Application>> getApplicationsByOrganization(@PathVariable Long organizationId) {
         return new ApiResponse<>(true, "Applications retrieved successfully",
@@ -67,7 +67,7 @@ public class ApplicationController {
         return new ApiResponse<>(true, "Application deleted successfully");
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'PIO')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PIO', 'EDITOR_IN_CHIEF')")
     @PutMapping("/{id}/approve")
     public ApiResponse<Application> approveApplication(@PathVariable Long id,
                                                        @RequestBody(required = false) ApplicationReviewDTO review) {
@@ -75,7 +75,7 @@ public class ApplicationController {
                 applicationService.approveApplication(id, review == null ? null : review.getReviewNotes(), currentUser.get()));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'PIO')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PIO', 'EDITOR_IN_CHIEF')")
     @PutMapping("/{id}/reject")
     public ApiResponse<Application> rejectApplication(@PathVariable Long id,
                                                       @RequestBody(required = false) ApplicationReviewDTO review) {

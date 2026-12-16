@@ -533,7 +533,7 @@
         <div class="pio-logo"></div>
         <div class="pio-brand-text">
           UEP SORS
-          <span>PIO Dashboard</span>
+          <span id="dash-role">PIO Dashboard</span>
         </div>
       </div>
       <div class="pio-nav-actions">
@@ -544,12 +544,12 @@
     </nav>
   </header>
 
-  <!-- ACCESS DENIED (shown if not PIO) -->
+  <!-- ACCESS DENIED (shown if not an organization officer) -->
   <div id="access-denied" style="display:none;">
     <div class="access-denied">
       <div style="font-size:48px;margin-bottom:16px;">🔒</div>
       <h2>Access Restricted</h2>
-      <p>This page is only accessible to PIOs. Please log in with your PIO credentials.</p>
+      <p>This page is only for organization officers (a PIO, or The Pillar’s Editor-in-Chief). Please sign in with your officer account.</p>
       <a href="login.html" style="
         display:inline-block; background:var(--gold); color:var(--navy);
         font-family:'Poppins',sans-serif; font-weight:700; font-size:14px;
@@ -563,7 +563,7 @@
 
     <!-- PAGE HERO -->
     <div class="page-hero">
-      <p class="eyebrow">PIO Dashboard</p>
+      <p class="eyebrow" id="dash-eyebrow">PIO Dashboard</p>
       <h1 id="org-title">My Organization's Applicants</h1>
       <p id="org-subtitle">Review and manage applications for your organization</p>
     </div>
@@ -705,9 +705,15 @@
     let pendingAction = null;
 
     // ── Auth check ──
-    if (!token || (role !== 'ROLE_PIO' && role !== 'PIO')) {
+    const isEditor = role === 'ROLE_EDITOR_IN_CHIEF' || role === 'EDITOR_IN_CHIEF';
+    if (!token || (role !== 'ROLE_PIO' && role !== 'PIO' && !isEditor)) {
       document.getElementById('access-denied').style.display = 'block';
     } else {
+      if (isEditor) {
+        document.getElementById('dash-role').textContent = 'Editor-in-Chief Dashboard';
+        document.getElementById('dash-eyebrow').textContent = 'Editor-in-Chief Dashboard';
+        document.title = 'Editor-in-Chief Dashboard — UEP SORS';
+      }
       document.getElementById('main-content').style.display = 'block';
       init();
     }

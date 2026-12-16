@@ -2,6 +2,7 @@ package com.uep.sors.service;
 
 import com.uep.sors.exception.FieldValidationException;
 import com.uep.sors.dto.*;
+import com.uep.sors.entity.Organization;
 import com.uep.sors.entity.OtpCode;
 import com.uep.sors.entity.OtpCode.OtpType;
 import com.uep.sors.entity.Role;
@@ -19,6 +20,7 @@ import org.springframework.beans.factory.annotation.Value;
 
 import java.time.LocalDateTime;
 import java.security.SecureRandom;
+import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -212,7 +214,8 @@ public class AuthService {
         }
 
         // Skip OTP if 2FA is disabled globally
-        if (!TWO_FA_ENABLED || isDemoNoOtp(user.getEmail())) {
+        // Demo accounts (made-up inboxes) and the DEMO_SKIP_OTP_EMAILS list sign in without a code.
+        if (!TWO_FA_ENABLED || Boolean.TRUE.equals(user.getDemoAccount()) || isDemoNoOtp(user.getEmail())) {
             String token = jwtService.generateToken(user.getEmail(), user.getRole().name(), user.getOrganizationId());
             return Map.of(
                     "message", "Login successful.",
@@ -282,8 +285,23 @@ public class AuthService {
         return "OTP resent. Check your email.";
     }
 
-    // ─── CREATE PIO (Editor in Chief only) ─────────────────
-    public String createPio(CreatePioRequest request) {
+    // ─── CREATE OFFICER ACCOUNT (admin only) ───────────────
+    /**
+     * Creates an organization's single officer account. The organization decides the role: the
+     * Editor-in-Chief for a publication, a PIO for every other organization. The new account is also
+     * added to the organization's officer list, so the two never disagree.
+     */
+    @org.springframework.transaction.annotation.Transactional
+    public String createOfficer(CreateOfficerRequest request, User admin) {
+        Organization org = organizationRepository.findById(request.getOrganizationId())
+                .orElseThrow(() -> new FieldValidationException("organizationId", "Organization not found"));
+        Role role = org.officerRole();
+        String title = role.officerTitle();
+        userRepository.findFirstByOrganization_IdAndRoleIn(org.getId(), List.of(Role.PIO, Role.EDITOR_IN_CHIEF))
+                .ifPresent(existing -> {
+                    throw new FieldValidationException("organizationId", org.getName() + " already has "
+                            + (role == Role.EDITOR_IN_CHIEF ? "an " : "a ") + title + ": " + existing.getFullName());
+                });
         if (userRepository.existsByEmail(request.getEmail().toLowerCase().trim()))
             throw new FieldValidationException("email", "This email is already registered");
         if (userRepository.existsByStudentId(request.getStudentId().trim()))
@@ -291,33 +309,34 @@ public class AuthService {
 
         validatePassword(request.getPassword());
 
-        User pio = new User();
-        pio.setFullName(request.getFullName().trim().replaceAll("\\s+", " "));
-        pio.setStudentId(request.getStudentId().trim());
-        pio.setAge(request.getAge());
-        pio.setProgram(request.getProgram());
-        pio.setYearLevel(request.getYearLevel());
-        pio.setEmail(request.getEmail().toLowerCase().trim());
-        pio.setPassword(passwordEncoder.encode(request.getPassword()));
-        pio.setRole(Role.PIO);
-        if (request.getOrganizationId() == null)
-            throw new RuntimeException("Organization is required for a PIO account.");
-        pio.setOrganization(organizationRepository.findById(request.getOrganizationId())
-                .orElseThrow(() -> new FieldValidationException("organizationId", "Organization not found")));
-        pio.setIsVerified(true);
-        userRepository.save(pio);
+        User officer = new User();
+        officer.setFullName(request.getFullName().trim().replaceAll("\\s+", " "));
+        officer.setStudentId(request.getStudentId().trim());
+        officer.setAge(request.getAge());
+        officer.setProgram(request.getProgram());
+        officer.setYearLevel(request.getYearLevel());
+        officer.setEmail(request.getEmail().toLowerCase().trim());
+        officer.setPassword(passwordEncoder.encode(request.getPassword()));
+        officer.setRole(role);
+        officer.setOrganization(org);
+        officer.setIsVerified(true);
+        userRepository.save(officer);
 
-        return "PIO account created successfully.";
+        org.addOfficer(officer, title, LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.DAYS));
+        organizationRepository.save(org);
+        auditLogger.recordAccountChange(admin, "OFFICER_ACCOUNT_CREATED",
+                "Created the " + title + " account of " + org.getName() + " for " + officer.getFullName());
+        return title + " account created for " + org.getName() + ".";
     }
 
     // ─── MY ACCOUNT: profile details ───────────────────────
     /**
      * Updates the signed-in user's own details, for example after shifting programs.
-     * Students and PIOs must keep a program, year level and age; staff accounts only have a name.
+     * Students and officers (PIO, Editor-in-Chief) must keep a program, year level and age; the admin only has a name.
      */
     @org.springframework.transaction.annotation.Transactional
     public User updateProfile(User user, UpdateProfileRequest request) {
-        boolean student = user.getRole() == Role.STUDENT || user.getRole() == Role.PIO;
+        boolean student = user.getRole() == Role.STUDENT || user.getRole().isOrganizationOfficer();
         if (student) {
             if (request.getProgram() == null || request.getProgram().isBlank())
                 throw new FieldValidationException("program", "Choose your program");

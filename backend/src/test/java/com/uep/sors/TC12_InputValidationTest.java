@@ -142,12 +142,12 @@ class TC12_InputValidationTest extends IntegrationTestBase {
     }
 
     @Test
-    @DisplayName("TC-12 The admin's Create PIO form follows the same rules")
+    @DisplayName("TC-12 The admin's Create Officer Account form follows the same rules")
     void createPioRules() throws Exception {
         String json = """
                 {"fullName": "Pia", "studentId": "1", "age": 20, "program": "Computer Science", "yearLevel": 2,
                  "email": "pia@gmial.com", "password": "Secret@123", "organizationId": 1}""";
-        mvc.perform(post("/api/auth/create-pio").header("Authorization", bearer("admin@uep.edu.ph"))
+        mvc.perform(post("/api/auth/create-officer").header("Authorization", bearer("admin@uep.edu.ph"))
                         .contentType(MediaType.APPLICATION_JSON).content(json))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.fullName").exists())

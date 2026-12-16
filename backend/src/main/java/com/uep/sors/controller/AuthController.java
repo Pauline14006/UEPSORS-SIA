@@ -104,12 +104,13 @@ public class AuthController {
         }
     }
 
-    // ─── Create PIO (Editor in Chief only) ─────────────────
-    @PostMapping("/create-pio")
+    // ─── Create officer account (admin only) ─────────────
+    /** /create-pio is the old address of the same form, kept so older pages keep working. */
+    @PostMapping({"/create-officer", "/create-pio"})
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> createPio(@Valid @RequestBody CreatePioRequest request) {
+    public ResponseEntity<?> createOfficer(@Valid @RequestBody CreateOfficerRequest request) {
         try {
-            String message = authService.createPio(request);
+            String message = authService.createOfficer(request, currentUser.get());
             return ResponseEntity.ok(Map.of("success", true, "message", message));
         } catch (FieldValidationException e) {
             throw e;

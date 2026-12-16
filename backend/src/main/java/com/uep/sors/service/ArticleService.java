@@ -4,17 +4,16 @@ import com.uep.sors.config.CacheConfig;
 import com.uep.sors.dto.ArticleDTO;
 import com.uep.sors.dto.ArticleRequest;
 import com.uep.sors.entity.Article;
-import com.uep.sors.entity.Role;
 import com.uep.sors.entity.User;
 import com.uep.sors.exception.NotFoundException;
 import com.uep.sors.repository.ArticleRepository;
 import com.uep.sors.repository.OrganizationRepository;
 import com.uep.sors.security.CurrentUser;
+import com.uep.sors.security.OfficerScope;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -88,12 +87,9 @@ public class ArticleService {
         articleRepository.delete(a);
     }
 
-    /** A PIO may only edit articles of their own organization. */
+    /** Officers may only change articles within their scope (see OfficerScope). */
     private static void checkOwnership(Article a, User user) {
-        if (user.getRole() == Role.PIO && (a.getOrganization() == null
-                || !a.getOrganization().getId().equals(user.getOrganizationId()))) {
-            throw new AccessDeniedException("PIOs can only manage their own organization's articles.");
-        }
+        OfficerScope.check(user, a.getOrganization() == null ? null : a.getOrganization().getId(), "articles");
     }
 
     private void apply(Article a, ArticleRequest r, User user) {
@@ -101,7 +97,7 @@ public class ArticleService {
         a.setContent(r.content());
         a.setCategory(r.category());
         a.setImageUrl(r.imageUrl());
-        Long orgId = user.getRole() == Role.PIO ? user.getOrganizationId() : r.organizationId();
+        Long orgId = OfficerScope.target(user, r.organizationId(), "articles");
         a.setOrganization(orgId == null ? null : organizationRepository.findById(orgId)
                 .orElseThrow(() -> new NotFoundException("Organization not found")));
     }

@@ -202,7 +202,7 @@
       const res = await fetch(`${API_BASE}/auth/me`, { headers: authHeaders() });
       if (res.status === 401) { logout(); return; }
       const me = (await res.json()).data;
-      hasProgram = me.role === 'STUDENT' || me.role === 'PIO';
+      hasProgram = me.role !== 'ADMIN';
       document.getElementById('infoStudentId').textContent = me.studentId;
       document.getElementById('infoEmail').textContent = me.email;
       document.getElementById('infoRole').textContent = ROLE_NAMES[me.role] || me.role;

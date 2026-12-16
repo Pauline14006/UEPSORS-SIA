@@ -17,7 +17,11 @@ import java.util.List;
 /**
  * Demo data, inserted once into an empty database.
  * Registration windows are relative to today, so the demo always has open, closed and upcoming windows:
- * organizations 1 to 10 are open, 11 (Kappa Nu Gamma) is closed, 12 (PESA) opens in two weeks.
+ * organizations 1 to 10 and 13 (The Pillar) are open, 11 (Kappa Nu Gamma) is closed, 12 (PESA) opens in two weeks.
+ *
+ * Every organization has exactly one officer account: an Editor-in-Chief for the publication (The Pillar),
+ * a PIO for every other organization. Accounts with made-up @uep.edu.ph inboxes are marked as demo accounts,
+ * so they sign in without a one-time code; the two SEED_*_EMAIL accounts use real inboxes and get one.
  */
 @Slf4j
 @Component
@@ -47,7 +51,7 @@ public class DataInitializer implements CommandLineRunner {
         }
         log.info("Empty database: inserting demo data");
         List<Organization> orgs = organizationRepository.saveAll(List.of(
-                org("Balangaw", "The official student publication of UEP.", "Non-Academic", "imgs/balangaw.jpg"),
+                org("Balangaw", "UEP Main’s first recognized LGBTQIA+ student organization.", "Non-Academic", "imgs/balangaw.jpg"),
                 org("University Performing Arts Organization (UPAO)", "Promotes arts and culture through theater, dance and music.",
                         "Non-Academic", "imgs/upao.jpg"),
                 org("Campus Ministry Organization (CMO)", "Faith-based student organization.", "Non-Academic",
@@ -63,7 +67,9 @@ public class DataInitializer implements CommandLineRunner {
                 org("Sinag ng Hilaga", "Cultural organization.", "Non-Academic", "imgs/sanag.jpg"),
                 org("Kappa Nu Gamma", "Academic sorority.", "Academic", "imgs/kappa.jpg"),
                 org("Physical Education Student Association (PESA)", "PE student organization.", "Academic",
-                        "imgs/pesa.jpg")));
+                        "imgs/pesa.jpg"),
+                org("The Pillar", "The official student publication of UEP Main.", Organization.PUBLICATION,
+                        "imgs/pillar.jpg")));
 
         LocalDateTime now = LocalDateTime.now();
         for (int i = 0; i < orgs.size(); i++) {
@@ -80,27 +86,37 @@ public class DataInitializer implements CommandLineRunner {
         Organization balangaw = orgs.get(0);
         Organization upao = orgs.get(1);
         Organization redCross = orgs.get(3);
+        Organization pillar = orgs.get(12);
+        LocalDateTime elected = now.minusMonths(5).truncatedTo(ChronoUnit.DAYS);
 
         user("System Administrator", "000000", "admin@uep.edu.ph", "Admin@1234", Role.ADMIN, null);
-        User editor = user("Juan Dela Cruz", "000001", "editorinchief@uep.edu.ph", "Editor@1234",
-                Role.EDITOR_IN_CHIEF, balangaw);
-        User pio = user("Maria Santos", "240124", seedPioEmail.trim().toLowerCase(), "Pio@12345", Role.PIO, balangaw);
-        User redCrossPio = user("Mark Lopez", "240125", "pio.redcross@uep.edu.ph", "Pio@12345", Role.PIO, redCross);
         user("Test Student", "240123", seedStudentEmail.trim().toLowerCase(), "Student@1234", Role.STUDENT, null);
         User student2 = user("Ana Dimaculangan", "240126", "student2@uep.edu.ph", "Student@1234", Role.STUDENT, null);
 
-        // Officers are user accounts linked to an organization with a position (organization_officers).
-        LocalDateTime elected = now.minusMonths(5).truncatedTo(ChronoUnit.DAYS);
-        balangaw.addOfficer(editor, "Editor-in-Chief", elected);
-        balangaw.addOfficer(pio, "PIO", elected);
-        redCross.addOfficer(redCrossPio, "President", elected);
+        // One officer account per organization (organization_officers lists them with their position).
+        User editor = officer("Juan Dela Cruz", "240127", "editorinchief@uep.edu.ph", "Editor@1234",
+                Role.EDITOR_IN_CHIEF, pillar, elected);
+        User pio = officer("Maria Santos", "240124", seedPioEmail.trim().toLowerCase(), "Pio@12345", Role.PIO, balangaw, elected);
+        officer("Mark Lopez", "240125", "pio.redcross@uep.edu.ph", "Pio@12345", Role.PIO, redCross, elected);
+        String[][] pios = {
+                {"1", "Bea Flores", "upao"}, {"2", "Joshua Garcia", "cmo"}, {"4", "Kyla Ramirez", "esanas"},
+                {"5", "Miguel Navarro", "bayanihan"}, {"6", "Rafael Lim", "upsilon"}, {"7", "Daniel Santiago", "cfc"},
+                {"8", "Camille Ocampo", "leysam"}, {"9", "Andrea Salazar", "sinag"}, {"10", "Bianca Rivera", "kappa"},
+                {"11", "Jerome Pascual", "pesa"}};
+        for (int i = 0; i < pios.length; i++) {
+            officer(pios[i][1], String.valueOf(240128 + i), "pio." + pios[i][2] + "@uep.edu.ph", "Pio@12345", Role.PIO,
+                    orgs.get(Integer.parseInt(pios[i][0])), elected);
+        }
+
+        // Other officers are ordinary student accounts listed with a position.
         String[][] presidents = {
                 {"1", "President", "Ana Reyes"}, {"1", "Vice President", "Carlo Mendoza"},
                 {"2", "President", "Rose Bautista"}, {"4", "President", "Jose Ramos"},
                 {"5", "President", "Liza Cruz"}, {"6", "President", "Ryan Tan"},
                 {"7", "President", "Grace Villanueva"}, {"8", "President", "Paolo Mercado"},
                 {"9", "President", "Nina Castillo"}, {"10", "President", "Sophia dela Rosa"},
-                {"11", "President", "Marco Aquino"}};
+                {"11", "President", "Marco Aquino"}, {"0", "President", "Kim Bernardo"},
+                {"3", "President", "Ella Fernandez"}};
         for (int i = 0; i < presidents.length; i++) {
             String name = presidents[i][2];
             User officer = user(name, String.format("23%04d", i + 1),
@@ -115,11 +131,12 @@ public class DataInitializer implements CommandLineRunner {
         application(student2, redCross, ApplicationStatus.REJECTED, null, "Slots for this semester are full.");
 
         event("Org Fair 2026", "Meet every UEP organization in one place.", "UEP Gymnasium", now.plusDays(5), null);
-        event("Balangaw Writing Workshop", "Basic news writing for new members.", "CAC Room 204", now.plusDays(9), balangaw);
+        event("The Pillar Writing Workshop", "Basic news writing for new contributors.", "CAC Room 204", now.plusDays(9), pillar);
+        event("Balangaw General Assembly", "Meeting for members and new applicants.", "UEP Hostel Function Hall", now.plusDays(12), balangaw);
         event("Blood Letting Drive", "Annual blood donation drive.", "UEP Medical Center", now.plusDays(16), redCross);
 
         article("UEP SORS is now live", "Students can now browse and apply to every organization online.",
-                "News", editor, balangaw);
+                "News", editor, null);
         article("How to apply to an organization", "Log in, open an organization, and press Apply while registration is open.",
                 "Guide", pio, balangaw);
         log.info("Demo data inserted: {} organizations", orgs.size());
@@ -149,14 +166,25 @@ public class DataInitializer implements CommandLineRunner {
         u.setFullName(name);
         u.setStudentId(studentId);
         u.setAge(21);
-        u.setProgram(role == Role.STUDENT || role == Role.PIO ? "Bachelor of Science in Information Technology" : "Administration");
+        u.setProgram(role == Role.EDITOR_IN_CHIEF ? "Bachelor of Science in Development Communication"
+                : role == Role.ADMIN ? "Administration" : "Bachelor of Science in Information Technology");
         u.setYearLevel(3);
         u.setEmail(email);
         u.setPassword(passwordEncoder.encode(password));
         u.setRole(role);
         u.setIsVerified(true);
         u.setOrganization(org);
+        boolean realInbox = email.equals(seedStudentEmail.trim().toLowerCase()) || email.equals(seedPioEmail.trim().toLowerCase());
+        u.setDemoAccount(!realInbox);
         return userRepository.save(u);
+    }
+
+    /** An organization’s officer account (PIO or Editor-in-Chief), also listed among its officers. */
+    private User officer(String name, String studentId, String email, String password, Role role, Organization org,
+                         LocalDateTime elected) {
+        User u = user(name, studentId, email, password, role, org);
+        org.addOfficer(u, role.officerTitle(), elected);
+        return u;
     }
 
     private void application(User student, Organization org, ApplicationStatus status, User reviewer, String notes) {
