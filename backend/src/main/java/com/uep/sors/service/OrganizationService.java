@@ -6,6 +6,7 @@ import com.uep.sors.dto.OrganizationRequest;
 import com.uep.sors.entity.Organization;
 import com.uep.sors.exception.NotFoundException;
 import com.uep.sors.repository.OrganizationRepository;
+import com.uep.sors.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
@@ -23,6 +24,7 @@ import java.util.List;
 public class OrganizationService {
 
     private final OrganizationRepository organizationRepository;
+    private final UserRepository userRepository;
 
     @Transactional(readOnly = true)
     @Cacheable(value = CacheConfig.ORGANIZATIONS, unless = "#result.isEmpty()")
@@ -56,6 +58,8 @@ public class OrganizationService {
     public OrganizationDTO create(OrganizationRequest request) {
         Organization o = new Organization();
         apply(o, request);
+        o = organizationRepository.saveAndFlush(o);
+        setOfficers(o, request);
         return OrganizationDTO.from(organizationRepository.save(o));
     }
 
@@ -69,6 +73,7 @@ public class OrganizationService {
         Organization o = organizationRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Organization not found"));
         apply(o, request);
+        setOfficers(o, request);
         return OrganizationDTO.from(organizationRepository.save(o));
     }
 
@@ -89,6 +94,25 @@ public class OrganizationService {
         o.setDescription(r.description());
         o.setCategory(r.category());
         o.setLogoUrl(r.logoUrl());
-        if (r.officers() != null) o.setOfficerNames(r.officers());
+    }
+
+    /**
+     * Replaces the officer list when the request includes one. Old rows are flushed out first:
+     * Hibernate inserts before it deletes, which would break UNIQUE(user_id, organization_id)
+     * when the same person is kept as an officer.
+     */
+    private void setOfficers(Organization o, OrganizationRequest r) {
+        if (r.officers() == null) return;
+        long distinct = r.officers().stream().map(OrganizationRequest.Officer::userId).distinct().count();
+        if (distinct != r.officers().size()) {
+            throw new IllegalArgumentException("A user can hold only one officer position in an organization.");
+        }
+        o.clearOfficers();
+        organizationRepository.saveAndFlush(o);
+        for (OrganizationRequest.Officer officer : r.officers()) {
+            o.addOfficer(userRepository.findById(officer.userId())
+                            .orElseThrow(() -> new NotFoundException("User " + officer.userId() + " not found")),
+                    officer.position().trim(), officer.dateElected());
+        }
     }
 }

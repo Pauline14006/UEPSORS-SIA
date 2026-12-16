@@ -2,6 +2,7 @@ package com.uep.sors;
 
 import com.uep.sors.entity.Application;
 import com.uep.sors.entity.Organization;
+import com.uep.sors.entity.OrganizationOfficer;
 import com.uep.sors.entity.User;
 import com.uep.sors.repository.ApplicationRepository;
 import jakarta.persistence.EntityManager;
@@ -11,6 +12,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -44,5 +47,19 @@ class TC04_ForeignKeyIntegrityTest extends IntegrationTestBase {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(ApplicationJson.forOrg(9999L)))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @Transactional
+    @DisplayName("TC-04 A user cannot hold two officer positions in the same organization")
+    void officerUniquePerUserAndOrganization() {
+        // Seeded: Maria Santos (pio@uep.edu.ph) is already the PIO of Balangaw.
+        User pio = userRepository.findByEmail("pio@uep.edu.ph").orElseThrow();
+        Organization balangaw = pio.getOrganization();
+        assertThatThrownBy(() -> {
+            entityManager.persist(new OrganizationOfficer(balangaw, pio, "Treasurer", LocalDateTime.now()));
+            entityManager.flush();
+        })
+                .isInstanceOf(org.hibernate.exception.ConstraintViolationException.class);
     }
 }

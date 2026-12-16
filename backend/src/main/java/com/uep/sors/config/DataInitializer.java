@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 /**
@@ -46,28 +47,23 @@ public class DataInitializer implements CommandLineRunner {
         }
         log.info("Empty database: inserting demo data");
         List<Organization> orgs = organizationRepository.saveAll(List.of(
-                org("Balangaw", "The official student publication of UEP.", "Non-Academic", "imgs/balangaw.jpg",
-                        "Editor-in-Chief: Juan Dela Cruz", "PIO: Maria Santos"),
+                org("Balangaw", "The official student publication of UEP.", "Non-Academic", "imgs/balangaw.jpg"),
                 org("University Performing Arts Organization (UPAO)", "Promotes arts and culture through theater, dance and music.",
-                        "Non-Academic", "imgs/upao.jpg", "President: Ana Reyes", "Vice President: Carlo Mendoza"),
+                        "Non-Academic", "imgs/upao.jpg"),
                 org("Campus Ministry Organization (CMO)", "Faith-based student organization.", "Non-Academic",
-                        "imgs/cmo.jpg", "President: Rose Bautista"),
-                org("Red Cross Youth", "Humanitarian and civic service organization.", "Civic", "imgs/redcross.jpg",
-                        "President: Mark Lopez"),
+                        "imgs/cmo.jpg"),
+                org("Red Cross Youth", "Humanitarian and civic service organization.", "Civic", "imgs/redcross.jpg"),
                 org("Eagle Scout Organization of Northern Samar (ESANAS)", "Scouting and leadership organization.",
-                        "Civic", "imgs/esans.jpg", "President: Jose Ramos"),
-                org("Bayanihan Youth For Peace", "Peace advocacy organization.", "Civic", "imgs/bayanihan.png",
-                        "President: Liza Cruz"),
-                org("Upsilon Phi Sigma", "Academic fraternity.", "Academic", "imgs/upsilon.jpg", "President: Ryan Tan"),
-                org("CFC-Youth for Christ", "Christian youth organization.", "Civic", "imgs/cfc.jpg",
-                        "President: Grace Villanueva"),
+                        "Civic", "imgs/esans.jpg"),
+                org("Bayanihan Youth For Peace", "Peace advocacy organization.", "Civic", "imgs/bayanihan.png"),
+                org("Upsilon Phi Sigma", "Academic fraternity.", "Academic", "imgs/upsilon.jpg"),
+                org("CFC-Youth for Christ", "Christian youth organization.", "Civic", "imgs/cfc.jpg"),
                 org("Leyte Samar Student Organization (LEYSAM)", "Regional student organization.", "Non-Academic",
-                        "imgs/leysam.jpg", "President: Paolo Mercado"),
-                org("Sinag ng Hilaga", "Cultural organization.", "Non-Academic", "imgs/sanag.jpg",
-                        "President: Nina Castillo"),
-                org("Kappa Nu Gamma", "Academic sorority.", "Academic", "imgs/kappa.jpg", "President: Sophia dela Rosa"),
+                        "imgs/leysam.jpg"),
+                org("Sinag ng Hilaga", "Cultural organization.", "Non-Academic", "imgs/sanag.jpg"),
+                org("Kappa Nu Gamma", "Academic sorority.", "Academic", "imgs/kappa.jpg"),
                 org("Physical Education Student Association (PESA)", "PE student organization.", "Academic",
-                        "imgs/pesa.jpg", "President: Marco Aquino")));
+                        "imgs/pesa.jpg")));
 
         LocalDateTime now = LocalDateTime.now();
         for (int i = 0; i < orgs.size(); i++) {
@@ -86,12 +82,33 @@ public class DataInitializer implements CommandLineRunner {
         Organization redCross = orgs.get(3);
 
         user("System Administrator", "000000", "admin@uep.edu.ph", "Admin@1234", Role.ADMIN, null);
-        User editor = user("Editor in Chief", "000001", "editorinchief@uep.edu.ph", "Editor@1234",
+        User editor = user("Juan Dela Cruz", "000001", "editorinchief@uep.edu.ph", "Editor@1234",
                 Role.EDITOR_IN_CHIEF, balangaw);
-        User pio = user("Test PIO", "240124", seedPioEmail.trim().toLowerCase(), "Pio@12345", Role.PIO, balangaw);
-        user("Red Cross PIO", "240125", "pio.redcross@uep.edu.ph", "Pio@12345", Role.PIO, redCross);
+        User pio = user("Maria Santos", "240124", seedPioEmail.trim().toLowerCase(), "Pio@12345", Role.PIO, balangaw);
+        User redCrossPio = user("Mark Lopez", "240125", "pio.redcross@uep.edu.ph", "Pio@12345", Role.PIO, redCross);
         user("Test Student", "240123", seedStudentEmail.trim().toLowerCase(), "Student@1234", Role.STUDENT, null);
         User student2 = user("Ana Dimaculangan", "240126", "student2@uep.edu.ph", "Student@1234", Role.STUDENT, null);
+
+        // Officers are user accounts linked to an organization with a position (organization_officers).
+        LocalDateTime elected = now.minusMonths(5).truncatedTo(ChronoUnit.DAYS);
+        balangaw.addOfficer(editor, "Editor-in-Chief", elected);
+        balangaw.addOfficer(pio, "PIO", elected);
+        redCross.addOfficer(redCrossPio, "President", elected);
+        String[][] presidents = {
+                {"1", "President", "Ana Reyes"}, {"1", "Vice President", "Carlo Mendoza"},
+                {"2", "President", "Rose Bautista"}, {"4", "President", "Jose Ramos"},
+                {"5", "President", "Liza Cruz"}, {"6", "President", "Ryan Tan"},
+                {"7", "President", "Grace Villanueva"}, {"8", "President", "Paolo Mercado"},
+                {"9", "President", "Nina Castillo"}, {"10", "President", "Sophia dela Rosa"},
+                {"11", "President", "Marco Aquino"}};
+        for (int i = 0; i < presidents.length; i++) {
+            String name = presidents[i][2];
+            User officer = user(name, String.format("23%04d", i + 1),
+                    name.toLowerCase().replaceAll("[^a-z ]", "").trim().replace(' ', '.') + "@uep.edu.ph",
+                    "Student@1234", Role.STUDENT, null);
+            orgs.get(Integer.parseInt(presidents[i][0])).addOfficer(officer, presidents[i][1], elected);
+        }
+        organizationRepository.saveAll(orgs);
 
         application(student2, balangaw, ApplicationStatus.PENDING, null, null);
         application(student2, upao, ApplicationStatus.APPROVED, null, "Welcome to UPAO!");
@@ -108,13 +125,12 @@ public class DataInitializer implements CommandLineRunner {
         log.info("Demo data inserted: {} organizations", orgs.size());
     }
 
-    private Organization org(String name, String desc, String category, String logo, String... officers) {
+    private Organization org(String name, String desc, String category, String logo) {
         Organization o = new Organization();
         o.setName(name);
         o.setDescription(desc);
         o.setCategory(category);
         o.setLogoUrl(logo);
-        o.setOfficerNames(List.of(officers));
         return o;
     }
 
