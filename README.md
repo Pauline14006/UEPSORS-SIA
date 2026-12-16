@@ -36,6 +36,20 @@ The site opens at http://localhost:3000 and the API runs at http://localhost:808
 without `REDIS_URL` the cache is in-memory, and without `RABBITMQ_URL` emails are sent
 directly with 3 retries, then kept in a dead letter store. `/api/health` shows which mode is active.
 
+## Database
+
+- `database/schema.sql`: the 9 tables as one CREATE TABLE script (H2, and MySQL 8.0.16 or later).
+- `database/erd.png` / `database/erd.drawio`: the ERD in crow's-foot notation (rebuild with `node database/erd-generate.js database/erd.drawio`).
+- `database/queries.sql`: practice queries with their expected results.
+
+To run SQL against the local database while the app runs:
+
+1. Open http://localhost:8080/h2-console
+2. JDBC URL `jdbc:h2:file:./data/sorsdb`, user `sa`, password empty, then **Connect**.
+
+The console is switched off on Render. To start again from the clean sample data, run
+`reset-db.bat` (or `./reset-db.sh`): it stops the app, deletes `backend/data/sorsdb.mv.db` and starts it again.
+
 ## Tests
 
 ```
