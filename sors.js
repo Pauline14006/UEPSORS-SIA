@@ -433,3 +433,75 @@ const SorsForm = (() => {
 
   return { attach, rules, loadPrograms, suggestEmail };
 })();
+
+
+/* ── Article reading view ─────────────────────────────────────────
+   Makes long articles easier to read: a larger first paragraph, quotes
+   set apart with a gold bar, an "N min read" label next to the date and
+   a thin progress bar at the top of the screen. News pages call it
+   automatically; article.html calls it after the article loads. */
+const SorsReading = (function () {
+  function injectCss() {
+    if (document.getElementById('sors-reading-css')) return;
+    const s = document.createElement('style');
+    s.id = 'sors-reading-css';
+    s.textContent = `
+      .sors-reading p { margin: 0 0 1.3em; }
+      .sors-reading p.sors-lead { font-size: 1.13em; line-height: 1.65; color: #131045; }
+      .sors-reading p.sors-quote { position: relative; margin: 1.7em 0; padding: 2px 0 2px 20px;
+        border-left: 4px solid #FFD700; font-style: italic; font-size: 1.07em; color: #131045; text-align: left; }
+      .sors-read-time { white-space: nowrap; }
+      #sors-read-progress { position: fixed; top: 0; left: 0; height: 3px; width: 0; z-index: 2000;
+        background: #FFD700; box-shadow: 0 0 6px rgba(255,215,0,0.6); transition: width 0.1s linear; pointer-events: none; }
+    `;
+    document.head.appendChild(s);
+  }
+
+  function enhance(body, meta) {
+    if (!body || body.dataset.sorsReading) return;
+    body.dataset.sorsReading = '1';
+    injectCss();
+    body.classList.add('sors-reading');
+
+    const paras = [...body.querySelectorAll('p')].filter(p => p.textContent.trim());
+    if (paras.length > 1) paras[0].classList.add('sors-lead');
+    paras.slice(1).forEach(p => {
+      const t = p.textContent.trim();
+      if (/^["\u201C]/.test(t) && t.length < 450) p.classList.add('sors-quote');
+    });
+
+    const words = body.textContent.trim().split(/\s+/).filter(Boolean).length;
+    if (meta && words > 80 && !meta.querySelector('.sors-read-time')) {
+      const span = document.createElement('span');
+      span.className = 'sors-read-time';
+      const sep = meta.textContent.includes('\u2022') ? ' \u2022 ' : ' \u00A0\u00B7\u00A0 ';
+      span.textContent = sep + Math.max(1, Math.round(words / 200)) + ' min read';
+      meta.appendChild(span);
+    }
+
+    const bar = document.createElement('div');
+    bar.id = 'sors-read-progress';
+    bar.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(bar);
+    let queued = false;
+    const update = () => {
+      queued = false;
+      const end = body.getBoundingClientRect().bottom + window.scrollY - window.innerHeight;
+      const pct = end <= 0 ? 100 : Math.min(100, Math.max(0, window.scrollY / end * 100));
+      bar.style.width = pct + '%';
+    };
+    const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    update();
+  }
+
+  function auto() {
+    const body = document.querySelector('.article-body');
+    if (body) enhance(body, document.querySelector('.article-meta'));
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', auto);
+  else auto();
+
+  return { enhance };
+})();
