@@ -52,7 +52,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         // Public reads (Directory subsystem; cached)
                         .requestMatchers(HttpMethod.GET, "/api/articles/**", "/api/events/**",
-                                "/api/organizations/**", "/api/registration-periods/**").permitAll()
+                                "/api/organizations/**", "/api/registration-periods/**", "/api/programs").permitAll()
                         // Static frontend + public auth endpoints
                         .requestMatchers("/", "/*.html", "/*.js", "/*.css", "/imgs/**", "/favicon.ico",
                                 "/api/auth/register", "/api/auth/verify-register",

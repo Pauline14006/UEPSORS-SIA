@@ -160,12 +160,16 @@ function getSidebarLinks() {
 
 function buildSidebar(fullName) {
   if (document.getElementById('sors-sidebar')) return;
-    if (!document.getElementById('sors-sidebar-css')) {
+  // Pages link sidebar.css in their <head>. If one does not, load it first and build the
+  // menu only once it has arrived, so the menu never shows unstyled on page load.
+  if (!document.getElementById('sors-sidebar-css')) {
     const link = document.createElement('link');
     link.id = 'sors-sidebar-css';
     link.rel = 'stylesheet';
     link.href = 'sidebar.css';
+    link.onload = link.onerror = () => buildSidebar(fullName);
     document.head.appendChild(link);
+    return;
   }
   document.body.classList.add('sors-has-menu');
   const page = window.location.pathname.split('/').pop() || 'dashboard.html';
@@ -214,3 +218,218 @@ document.addEventListener('keydown', function(e) {
     if (sidebar && sidebar.classList.contains('open')) toggleSidebar();
   }
 });
+/* ============================================================
+   Form feedback (sign-up, login, application, Create PIO)
+   A field with a problem turns red with a short reason under it:
+   checked when you leave the field, live while you fix it, and
+   again on submit. Server answers ({errors: {field: message}})
+   are shown on the same fields. Rules match the server's.
+   ============================================================ */
+const SorsForm = (() => {
+  const css = `
+    .sors-invalid { border-color: #d93025 !important; background-color: #fff6f5 !important; }
+    .sors-invalid:focus { box-shadow: 0 0 0 3px rgba(217,48,37,0.15) !important; }
+    .sors-field-error { color: #d93025; font-family: 'Poppins', sans-serif; font-size: 12px; font-weight: 500;
+      line-height: 1.4; margin-top: 6px; display: flex; gap: 6px; align-items: flex-start; text-align: left; }
+    .sors-field-error::before { content: '!'; flex: 0 0 16px; height: 16px; border-radius: 50%; background: #d93025;
+      color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+    .sors-field-error button { background: none; border: none; padding: 0; margin-left: 4px; color: #131045; font: inherit;
+      font-weight: 700; text-decoration: underline; cursor: pointer; }
+    .sors-field-error.sors-field-hint { color: #131045; }
+    .sors-field-error.sors-field-hint::before { content: '?'; background: #131045; }
+    .sors-readonly { background: #f0f0f4 !important; color: #555 !important; cursor: not-allowed; }`;
+  const style = document.createElement('style');
+  style.id = 'sors-form-css';
+  style.textContent = css;
+  document.head.appendChild(style);
+
+  const COMMON_DOMAINS = ['gmail.com', 'yahoo.com', 'outlook.com', 'hotmail.com', 'icloud.com', 'uep.edu.ph', 'ymail.com'];
+
+  /** Edit distance, to spot "gmial.com" and suggest "gmail.com". */
+  function distance(a, b) {
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++)
+      for (let j = 1; j <= b.length; j++)
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[a.length][b.length];
+  }
+
+  function suggestEmail(email) {
+    const at = email.lastIndexOf('@');
+    if (at < 1) return null;
+    const domain = email.slice(at + 1).toLowerCase();
+    if (COMMON_DOMAINS.includes(domain)) return null;
+    const near = COMMON_DOMAINS.find(d => distance(domain, d) <= 2);
+    return near ? email.slice(0, at + 1) + near : null;
+  }
+
+  const EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
+  const NAME = /^[\p{L}][\p{L} .'-]*[\p{L}.]\s+[\p{L}][\p{L} .'-]*$/u;
+
+  /** Each rule returns '' when the value is fine, or a short reason. */
+  const rules = {
+    fullName: v => !v.trim() ? 'Enter your full name'
+      : v.trim().length > 100 ? 'Full name must be at most 100 characters'
+      : !NAME.test(v.trim()) ? 'Enter your first and last name using letters only' : '',
+    studentId: v => !v.trim() ? 'Enter your student ID'
+      : !/^\d{6}$/.test(v.trim()) ? 'Student ID must be exactly 6 digits' : '',
+    age: v => v === '' ? 'Enter your age'
+      : !/^\d+$/.test(v) ? 'Age must be a whole number'
+      : +v < 16 ? 'You must be at least 16 years old' : +v > 60 ? 'Age must be 60 or below' : '',
+    program: v => !v ? 'Choose your program' : '',
+    yearLevel: v => !v ? 'Choose your year level' : '',
+    email: v => {
+      const e = v.trim();
+      if (!e) return 'Enter your email address';
+      if (/\s/.test(e)) return 'Email address cannot contain spaces';
+      if (!e.includes('@')) return 'Email address needs an @, like juan@gmail.com';
+      if (!EMAIL.test(e) || e.includes('..')) return 'Enter a valid email address, like juan@gmail.com';
+      return '';
+    },
+    password: v => !v ? 'Create a password'
+      : v.length < 8 ? 'Password must be at least 8 characters'
+      : !/[A-Z]/.test(v) ? 'Add at least one uppercase letter'
+      : !/[0-9]/.test(v) ? 'Add at least one number'
+      : !/[^A-Za-z0-9]/.test(v) ? 'Add at least one special character, like ! or @' : '',
+    confirmPassword: (v, form) => !v ? 'Re-enter your password'
+      : v !== (form.password ? form.password.value : '') ? 'Passwords do not match' : '',
+    loginId: v => !v.trim() ? 'Enter your student ID or email'
+      : /^\d+$/.test(v.trim()) ? (/^\d{6}$/.test(v.trim()) ? '' : 'Student ID must be exactly 6 digits')
+      : !EMAIL.test(v.trim()) ? 'Enter your 6-digit student ID or a valid email' : '',
+    loginPassword: v => !v ? 'Enter your password' : '',
+    contactNumber: v => !v.trim() ? 'Enter your mobile number'
+      : !/^09\d{9}$/.test(v.trim()) ? 'Enter an 11-digit mobile number starting with 09' : '',
+    reasonForJoining: v => v.trim().length < 10 ? 'Write at least 10 characters' : '',
+    skills: v => v.trim().length < 10 ? 'Write at least 10 characters' : '',
+    facebookLink: v => !v.trim() || /^https?:\/\/(www\.|m\.|web\.)?(facebook\.com|fb\.com)\/\S+$/i.test(v.trim()) ? ''
+      : 'Paste your Facebook profile link, like https://facebook.com/yourname',
+    organizationId: v => !v ? 'Choose the organization' : '',
+  };
+
+  /** Where the message goes: after the password box wrapper when there is one. */
+  function anchorOf(el) {
+    const wrap = el.closest('.password-container, .password-wrapper, .input-wrapper');
+    return wrap || el;
+  }
+
+  function show(el, message, extra, hint) {
+    clear(el);
+    if (!message) return;
+    if (!hint) {
+      el.classList.add('sors-invalid');
+      el.setAttribute('aria-invalid', 'true');
+    }
+    const box = document.createElement('div');
+    box.className = hint ? 'sors-field-error sors-field-hint' : 'sors-field-error';
+    box.id = el.id + '-error';
+    box.setAttribute('role', 'alert');
+    const text = document.createElement('span');
+    text.textContent = message;
+    if (extra) text.appendChild(extra);
+    box.appendChild(text);
+    el.setAttribute('aria-describedby', box.id);
+    anchorOf(el).insertAdjacentElement('afterend', box);
+  }
+
+  function clear(el) {
+    el.classList.remove('sors-invalid');
+    el.removeAttribute('aria-invalid');
+    const old = document.getElementById(el.id + '-error');
+    if (old) old.remove();
+  }
+
+  /**
+   * fields: { elementId: ruleName or function(value, form) }. Returns { validate(), showServer(errors, map) }.
+   * The form object passed to rules maps rule names to elements (for "passwords match").
+   */
+  function attach(fields) {
+    const entries = Object.entries(fields).map(([id, rule]) => ({
+      el: document.getElementById(id), rule: typeof rule === 'function' ? rule : rules[rule], name: rule,
+    })).filter(f => f.el);
+    const form = {};
+    entries.forEach(f => { if (typeof f.name === 'string') form[f.name] = f.el; });
+
+    function check(f) {
+      if (f.el.disabled || f.el.readOnly) return true;
+      const message = f.rule(f.el.value, form);
+      let extra = null;
+      if (!message && f.name === 'email') {
+        const better = suggestEmail(f.el.value.trim());
+        if (better) {
+          // Not an error, but likely a typo: offer the fix (login codes go to this address).
+          extra = document.createElement('button');
+          extra.type = 'button';
+          extra.textContent = ' Use ' + better + '?';
+          extra.onclick = () => { f.el.value = better; check(f); f.el.focus(); };
+          show(f.el, 'Did you mean ' + better.slice(better.indexOf('@') + 1) + '?', extra, true);
+          return true;
+        }
+      }
+      show(f.el, message);
+      return !message;
+    }
+
+    entries.forEach(f => {
+      f.touched = false;
+      f.el.addEventListener('blur', () => { if (f.el.value !== '' || f.touched) { f.touched = true; check(f); } });
+      f.el.addEventListener('input', () => { if (f.touched || f.el.classList.contains('sors-invalid')) check(f); });
+      f.el.addEventListener('change', () => { f.touched = true; check(f); });
+    });
+    // Re-check "confirm password" while the first password changes.
+    if (form.password && form.confirmPassword) {
+      form.password.addEventListener('input', () => {
+        const c = entries.find(f => f.name === 'confirmPassword');
+        if (c && c.touched) check(c);
+      });
+    }
+
+    return {
+      /** Checks every field; scrolls to and focuses the first problem. */
+      validate() {
+        let first = null;
+        entries.forEach(f => { f.touched = true; if (!check(f) && !first) first = f.el; });
+        if (first) { first.scrollIntoView({ behavior: 'smooth', block: 'center' }); first.focus({ preventScroll: true }); }
+        return !first;
+      },
+      /** Shows the server's per-field errors; map translates server names to element ids. Returns true if any shown. */
+      showServer(errors, map) {
+        if (!errors) return false;
+        let first = null;
+        Object.entries(errors).forEach(([field, message]) => {
+          const el = document.getElementById((map && map[field]) || field);
+          if (el) { show(el, message); if (!first) first = el; }
+        });
+        if (first) { first.scrollIntoView({ behavior: 'smooth', block: 'center' }); first.focus({ preventScroll: true }); }
+        return !!first;
+      },
+      show(id, message) { const el = document.getElementById(id); if (el) show(el, message); },
+      clearAll() { entries.forEach(f => clear(f.el)); },
+    };
+  }
+
+  /** Fills a <select> with the official UEP programs, grouped by college. */
+  async function loadPrograms(select, selected) {
+    select.innerHTML = '<option value="">Loading programs…</option>';
+    try {
+      const res = await fetch(`${SORS_CONFIG.API_BASE}/programs`);
+      const data = await res.json();
+      select.innerHTML = '<option value="">Select your program</option>';
+      data.data.forEach(c => {
+        const group = document.createElement('optgroup');
+        group.label = c.college;
+        c.programs.forEach(p => {
+          const o = document.createElement('option');
+          o.value = p; o.textContent = p;
+          if (p === selected) o.selected = true;
+          group.appendChild(o);
+        });
+        select.appendChild(group);
+      });
+    } catch (e) {
+      select.innerHTML = '<option value="">Could not load programs. Refresh the page</option>';
+    }
+  }
+
+  return { attach, rules, loadPrograms, suggestEmail };
+})();

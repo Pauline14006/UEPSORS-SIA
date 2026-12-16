@@ -14,7 +14,6 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import java.util.stream.Collectors;
 
 /**
  * Turns every error into the same JSON shape { success, message, timestamp }.
@@ -35,12 +34,27 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiResponse<>(false, ex.getMessage()));
     }
 
+    /** Rejected form: one message per field (the first rule it broke), so the page can mark each field. */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiResponse<Object>> handleValidation(MethodArgumentNotValidException ex) {
-        String message = ex.getBindingResult().getFieldErrors().stream()
-                .map(error -> error.getField() + ": " + error.getDefaultMessage())
-                .collect(Collectors.joining(", "));
-        return ResponseEntity.badRequest().body(new ApiResponse<>(false, "Validation failed: " + message));
+        java.util.Map<String, String> errors = new java.util.LinkedHashMap<>();
+        // An empty field breaks both "required" and format rules: show the "required" message for it.
+        ex.getBindingResult().getFieldErrors().forEach(error -> {
+            boolean required = "NotBlank".equals(error.getCode()) || "NotNull".equals(error.getCode());
+            if (required) errors.put(error.getField(), error.getDefaultMessage());
+            else errors.putIfAbsent(error.getField(), error.getDefaultMessage());
+        });
+        ApiResponse<Object> body = new ApiResponse<>(false, "Please fix the highlighted fields: "
+                + String.join(", ", errors.values()) + ".");
+        body.setErrors(errors);
+        return ResponseEntity.badRequest().body(body);
+    }
+
+    @ExceptionHandler(FieldValidationException.class)
+    public ResponseEntity<ApiResponse<Object>> handleFieldRule(FieldValidationException ex) {
+        ApiResponse<Object> body = new ApiResponse<>(false, ex.getMessage());
+        body.setErrors(java.util.Map.of(ex.getField(), ex.getMessage()));
+        return ResponseEntity.badRequest().body(body);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

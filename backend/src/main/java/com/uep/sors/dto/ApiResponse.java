@@ -16,6 +16,10 @@ public class ApiResponse<T> {
     private String message;
     private T data;
     private LocalDateTime timestamp;
+
+    /** For a rejected form: field name to what is wrong with it. Left out of the JSON when empty. */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private java.util.Map<String, String> errors;
     
     public ApiResponse(boolean success, String message) {
         this.success = success;

@@ -1,5 +1,6 @@
 package com.uep.sors.service;
 
+import com.uep.sors.exception.FieldValidationException;
 import com.uep.sors.dto.*;
 import com.uep.sors.entity.OtpCode;
 import com.uep.sors.entity.OtpCode.OtpType;
@@ -54,13 +55,13 @@ public class AuthService {
     // ─── Password Validation ───────────────────────────────
     private void validatePassword(String password) {
         if (password.length() < 8)
-            throw new RuntimeException("Password must be at least 8 characters.");
+            throw new FieldValidationException("password", "Password must be at least 8 characters");
         if (!password.matches(".*[A-Z].*"))
-            throw new RuntimeException("Password must have at least one uppercase letter.");
+            throw new FieldValidationException("password", "Add at least one uppercase letter");
         if (!password.matches(".*[0-9].*"))
-            throw new RuntimeException("Password must have at least one number.");
+            throw new FieldValidationException("password", "Add at least one number");
         if (!password.matches(".*[^A-Za-z0-9].*"))
-            throw new RuntimeException("Password must have at least one special character.");
+            throw new FieldValidationException("password", "Add at least one special character, like ! or @");
     }
 
     // ─── OTP Generator ─────────────────────────────────────
@@ -92,16 +93,15 @@ public class AuthService {
 
     // ─── REGISTER Step 1 ───────────────────────────────────
     public String register(RegisterRequest request) {
+        // Format rules (name, student ID, age, program, year, email) are checked by @Valid on RegisterRequest.
         String normalizedEmail = request.getEmail().toLowerCase().trim();
+        request.setFullName(request.getFullName().trim().replaceAll("\\s+", " "));
+        request.setStudentId(request.getStudentId().trim());
+        request.setProgram(request.getProgram().trim());
 
-        // Validate inputs before touching the DB
-        if (!request.getPassword().equals(request.getConfirmPassword()))
-            throw new RuntimeException("Passwords do not match.");
         validatePassword(request.getPassword());
-        if (request.getAge() < 16 || request.getAge() > 60)
-            throw new RuntimeException("Age must be between 16 and 60.");
-        if (request.getYearLevel() < 1 || request.getYearLevel() > 6)
-            throw new RuntimeException("Year level must be between 1 and 6.");
+        if (!request.getPassword().equals(request.getConfirmPassword()))
+            throw new FieldValidationException("confirmPassword", "Passwords do not match");
 
         java.util.Optional<User> existingByEmail = userRepository.findByEmail(normalizedEmail);
 
@@ -109,7 +109,10 @@ public class AuthService {
         if (existingByEmail.isPresent()) {
             User existing = existingByEmail.get();
             if (existing.getIsVerified())
-                throw new RuntimeException("Email is already registered.");
+                throw new FieldValidationException("email", "This email is already registered. Log in instead");
+            userRepository.findByStudentId(request.getStudentId())
+                    .filter(other -> !other.getId().equals(existing.getId()))
+                    .ifPresent(other -> { throw new FieldValidationException("studentId", "This student ID is already registered"); });
 
             // Update fields in case the user corrected a typo
             existing.setFullName(request.getFullName());
@@ -129,7 +132,7 @@ public class AuthService {
         if (existingByStudentId.isPresent()) {
             User existing = existingByStudentId.get();
             if (existing.getIsVerified())
-                throw new RuntimeException("Student ID is already registered.");
+                throw new FieldValidationException("studentId", "This student ID is already registered");
             // Stale unverified record from a failed previous attempt — remove it
             userRepository.delete(existing);
         }
@@ -279,16 +282,16 @@ public class AuthService {
 
     // ─── CREATE PIO (Editor in Chief only) ─────────────────
     public String createPio(CreatePioRequest request) {
-        if (userRepository.existsByEmail(request.getEmail()))
-            throw new RuntimeException("Email is already registered.");
-        if (userRepository.existsByStudentId(request.getStudentId()))
-            throw new RuntimeException("Student ID is already registered.");
+        if (userRepository.existsByEmail(request.getEmail().toLowerCase().trim()))
+            throw new FieldValidationException("email", "This email is already registered");
+        if (userRepository.existsByStudentId(request.getStudentId().trim()))
+            throw new FieldValidationException("studentId", "This student ID is already registered");
 
         validatePassword(request.getPassword());
 
         User pio = new User();
-        pio.setFullName(request.getFullName());
-        pio.setStudentId(request.getStudentId());
+        pio.setFullName(request.getFullName().trim().replaceAll("\\s+", " "));
+        pio.setStudentId(request.getStudentId().trim());
         pio.setAge(request.getAge());
         pio.setProgram(request.getProgram());
         pio.setYearLevel(request.getYearLevel());
@@ -298,7 +301,7 @@ public class AuthService {
         if (request.getOrganizationId() == null)
             throw new RuntimeException("Organization is required for a PIO account.");
         pio.setOrganization(organizationRepository.findById(request.getOrganizationId())
-                .orElseThrow(() -> new RuntimeException("Organization not found.")));
+                .orElseThrow(() -> new FieldValidationException("organizationId", "Organization not found")));
         pio.setIsVerified(true);
         userRepository.save(pio);
 

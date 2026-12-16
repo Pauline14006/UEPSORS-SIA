@@ -555,6 +555,8 @@
       .nav-links { gap: 24px; }
     }
   </style>
+  <link rel="stylesheet" href="sidebar.css" id="sors-sidebar-css">
+  <link rel="stylesheet" href="mobile.css" id="sors-mobile-css">
 </head>
 <body>
   <script src="config.js"></script>
@@ -594,52 +596,40 @@
 
     <form id="appForm" novalidate>
 
-      <!-- SECTION 1: Student Info -->
+      <!-- SECTION 1: Student Info (from the student's account; the server uses the account, not these boxes) -->
       <div class="form-section">
         <div class="section-label">Student Information</div>
-        <p class="section-desc">Provide your official university details. Your student number must be exactly 6 digits.</p>
+        <p class="section-desc">These details come from your account. To change them, contact the system administrator.</p>
 
         <div class="grid-2">
           <div class="field">
-            <label for="fullName">Full Name *</label>
-            <input id="fullName" type="text" placeholder="e.g. Juan Dela Cruz" required />
-            <span class="field-error">Please enter your full name.</span>
+            <label for="fullName">Full Name</label>
+            <input id="fullName" type="text" class="sors-readonly" readonly placeholder="Loading..." />
           </div>
 
           <div class="field">
-            <label for="studentNumber">Student Number *</label>
-            <input id="studentNumber" type="text" placeholder="6-digit number" maxlength="6" pattern="\d{6}" required />
-            <span class="field-error">Must be exactly 6 digits.</span>
+            <label for="studentNumber">Student Number</label>
+            <input id="studentNumber" type="text" class="sors-readonly" readonly placeholder="Loading..." />
+          </div>
+
+          <div class="field full">
+            <label for="program">Program / Course</label>
+            <input id="program" type="text" class="sors-readonly" readonly placeholder="Loading..." />
           </div>
 
           <div class="field">
-            <label for="program">Program / Course *</label>
-            <input id="program" type="text" placeholder="e.g. BS Computer Science" required />
-            <span class="field-error">Please enter your program.</span>
+            <label for="yearLevel">Year Level</label>
+            <input id="yearLevel" type="text" class="sors-readonly" readonly placeholder="Loading..." />
           </div>
 
           <div class="field">
-            <label for="yearLevel">Year Level *</label>
-            <select id="yearLevel" required>
-              <option value="">Select year level</option>
-              <option value="1">1st Year</option>
-              <option value="2">2nd Year</option>
-              <option value="3">3rd Year</option>
-              <option value="4">4th Year</option>
-            </select>
-            <span class="field-error">Please select your year level.</span>
+            <label for="email">Email Address</label>
+            <input id="email" type="email" class="sors-readonly" readonly placeholder="Loading..." />
           </div>
 
-          <div class="field">
-            <label for="email">Email Address *</label>
-            <input id="email" type="email" placeholder="yourname@example.com" required />
-            <span class="field-error">Please enter a valid email address.</span>
-          </div>
-
-          <div class="field">
-            <label for="contactNumber">Contact Number *</label>
-            <input id="contactNumber" type="text" placeholder="09XXXXXXXXX" maxlength="11" pattern="\d{11}" required />
-            <span class="field-error">Must be exactly 11 digits.</span>
+          <div class="field full">
+            <label for="contactNumber">Mobile Number *</label>
+            <input id="contactNumber" type="text" placeholder="09XXXXXXXXX" maxlength="11" inputmode="numeric" autocomplete="tel" />
           </div>
         </div>
       </div>
@@ -653,14 +643,12 @@
           <div class="field full">
             <label for="reasonForJoining">Why do you want to join this organization? *</label>
             <textarea id="reasonForJoining" placeholder="Share your interest and motivation... (at least 10 characters)" required minlength="10" maxlength="2000"></textarea>
-            <span class="field-error">Please write at least 10 characters.</span>
             <div class="char-hint"><span id="reasonCount">0</span> / 2000</div>
           </div>
 
           <div class="field full">
             <label for="skills">What skills or talents can you contribute? *</label>
             <textarea id="skills" placeholder="Leadership, design, communication, programming..." required minlength="10" maxlength="2000"></textarea>
-            <span class="field-error">Please write at least 10 characters.</span>
             <div class="char-hint"><span id="skillsCount">0</span> / 2000</div>
           </div>
 
@@ -733,7 +721,6 @@
         <span>University Town, Northern Samar</span>
       </div>
       <div class="footer-links">
-        <a href="https://ueplms.net/studentportal/" target="_blank">Student Portal</a>
         <a href="https://www.facebook.com/UEPOfficialFBPage" target="_blank">Facebook Page</a>
         <a href="http://uep.edu.ph/certificate-of-program-compliance/" target="_blank">UEP COPC</a>
         <a href="https://emailmg.ipage.com/roundcube/" target="_blank">Webmail</a>
@@ -757,39 +744,35 @@
       document.getElementById('skillsCount').textContent = this.value.length;
     });
 
-    // ── Inline validation on blur ──
-    const requiredFields = ['fullName', 'studentNumber', 'program', 'yearLevel', 'email', 'contactNumber', 'reasonForJoining', 'skills'];
+    // ── Student details come from the account (the server uses the account, not these boxes) ──
+    const YEAR_NAMES = ['', '1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year', '6th Year'];
+    (async function loadProfile() {
+      try {
+        const res = await fetch(`${API_BASE}/auth/me`, {
+          headers: { 'Authorization': `Bearer ${localStorage.getItem('sors_token')}` }
+        });
+        if (!res.ok) return;
+        const me = (await res.json()).data;
+        document.getElementById('fullName').value = me.fullName || '';
+        document.getElementById('studentNumber').value = me.studentId || '';
+        document.getElementById('program').value = me.program || '';
+        document.getElementById('yearLevel').value = YEAR_NAMES[me.yearLevel] || '';
+        document.getElementById('email').value = me.email || '';
+      } catch (e) { /* the boxes stay as "Loading..."; submitting still works */ }
+    })();
 
-    requiredFields.forEach(id => {
-      const el = document.getElementById(id);
-      el.addEventListener('blur', () => validateField(el));
-      el.addEventListener('input', () => {
-        if (el.classList.contains('invalid')) validateField(el);
-      });
+    // ── Live feedback: a field with a problem turns red with a short reason ──
+    const appForm = SorsForm.attach({
+      contactNumber: 'contactNumber', reasonForJoining: 'reasonForJoining',
+      skills: 'skills', facebookLink: 'facebookLink',
     });
-
-    function validateField(el) {
-      const valid = el.checkValidity() && el.value.trim() !== '';
-      el.classList.toggle('invalid', !valid);
-      return valid;
-    }
+    document.getElementById('contactNumber')
+      .addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, ''); });
 
     // ── Form submit ──
     document.getElementById('appForm').addEventListener('submit', async function (e) {
       e.preventDefault();
-
-      // Validate all required fields
-      let allValid = true;
-      requiredFields.forEach(id => {
-        const el = document.getElementById(id);
-        if (!validateField(el)) allValid = false;
-      });
-
-      if (!allValid) {
-        document.querySelector('.field input.invalid, .field textarea.invalid, .field select.invalid')
-          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        return;
-      }
+      if (!appForm.validate()) return;
 
       const submitBtn = document.getElementById('submitBtn');
       submitBtn.disabled = true;
@@ -836,8 +819,8 @@
         } else if (res.status === 409) {
           // Duplicate
           showError('⚠️ You have already submitted an application for this organization. Only one application per student is allowed.');
-        } else {
-          // Validation or other error
+        } else if (!appForm.showServer(data.errors)) {
+          // Not tied to one field: show it at the top
           showError('❌ ' + (data.message || 'An error occurred. Please check your inputs and try again.'));
         }
       } catch (err) {

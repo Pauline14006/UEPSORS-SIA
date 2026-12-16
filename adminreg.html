@@ -575,6 +575,8 @@
       .page-wrap { padding: 0 16px; }
     }
   </style>
+  <link rel="stylesheet" href="sidebar.css" id="sors-sidebar-css">
+  <link rel="stylesheet" href="mobile.css" id="sors-mobile-css">
 </head>
 <body>
 
@@ -680,7 +682,7 @@
         </div>
         <div class="detail-field">
           <label>Program</label>
-          <input type="text" id="pioProgram" class="detail-value" style="border:2px solid var(--gray-border); border-radius:8px; font-family:'Poppins',sans-serif; font-size:14px; outline:none; cursor:text;" placeholder="e.g. Computer Science">
+          <select id="pioProgram" class="detail-value" style="border:2px solid var(--gray-border); border-radius:8px; font-family:'Poppins',sans-serif; font-size:14px; outline:none; cursor:pointer; max-width:100%;"><option value="">Select the program</option></select>
         </div>
         <div class="detail-field">
           <label>Year Level</label>
@@ -811,7 +813,6 @@
       </div>
     </div>
     <div class="footer-links-group">
-      <a href="https://ueplms.net/studentportal/" target="_blank">Student Portal</a>
       <a href="https://www.facebook.com/UEPOfficialFBPage" target="_blank">Facebook Page</a>
       <a href="http://uep.edu.ph/certificate-of-program-compliance/" target="_blank">UEP COPC</a>
       <a href="https://emailmg.ipage.com/roundcube/" target="_blank">Webmail</a>
@@ -1240,11 +1241,23 @@ function togglePioForm() {
   const form = document.getElementById('pioForm');
   form.style.display = form.style.display === 'none' ? 'block' : 'none';
 
-  // Populate org dropdown when form opens
+  // Populate the organization and program drop-downs when the form opens
   if (form.style.display === 'block') {
     populatePioOrgDropdown();
+    if (!document.getElementById('pioProgram').querySelector('optgroup')) {
+      SorsForm.loadPrograms(document.getElementById('pioProgram'));
+    }
   }
 }
+
+// Live feedback on the Create PIO form; server field names map to these element ids.
+const PIO_FIELDS = {
+  fullName: 'pioFullName', studentId: 'pioStudentId', email: 'pioEmail', password: 'pioPassword',
+  age: 'pioAge', program: 'pioProgram', yearLevel: 'pioYearLevel', organizationId: 'pioOrgId',
+};
+const pioForm = SorsForm.attach(Object.fromEntries(Object.entries(PIO_FIELDS).map(([rule, id]) => [id, rule])));
+['pioStudentId', 'pioAge'].forEach(id => document.getElementById(id)
+  .addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, ''); }));
 
 async function populatePioOrgDropdown() {
   try {
@@ -1281,10 +1294,8 @@ async function createPio() {
   const yearLevel = parseInt(document.getElementById('pioYearLevel').value);
   const organizationId = parseInt(document.getElementById('pioOrgId').value);
 
-  if (!fullName || !studentId || !email || !password || !age || !program || !yearLevel || !organizationId) {
-    document.getElementById('pioMsgContainer').innerHTML = `<div class="msg msg-error">Please fill in all fields.</div>`;
-    return;
-  }
+  document.getElementById('pioMsgContainer').innerHTML = '';
+  if (!pioForm.validate()) return;
 
   try {
     const res = await fetch(`${API_BASE}/auth/create-pio`, {
@@ -1306,8 +1317,12 @@ async function createPio() {
       });
       document.getElementById('pioYearLevel').value = '';
       document.getElementById('pioOrgId').value = '';
-    } else {
-      document.getElementById('pioMsgContainer').innerHTML = `<div class="msg msg-error">❌ ${data.message || 'Failed to create PIO.'}</div>`;
+      pioForm.clearAll();
+    } else if (!pioForm.showServer(data.errors, PIO_FIELDS)) {
+      const box = document.createElement('div');
+      box.className = 'msg msg-error';
+      box.textContent = '❌ ' + (data.message || 'Failed to create PIO.');
+      document.getElementById('pioMsgContainer').replaceChildren(box);
     }
   } catch (err) {
     document.getElementById('pioMsgContainer').innerHTML = `<div class="msg msg-error">❌ Could not connect to server.</div>`;
