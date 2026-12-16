@@ -734,6 +734,16 @@
   <script>
     const API_BASE = SORS_CONFIG.API_BASE;
 
+    // ── Only student accounts apply; officers and the admin see why instead of an empty form ──
+    if (isStaff()) {
+      const form = document.getElementById('appForm');
+      const note = document.createElement('div');
+      note.innerHTML = wrongAccountBox('Applications are for student accounts',
+        "You're signed in as " + staffLabel() + ". To join an organization, sign in with a student account.");
+      form.parentNode.insertBefore(note, form);
+      form.style.display = 'none';
+    }
+
     // ── Read orgId from URL ──
     const urlParams = new URLSearchParams(window.location.search);
     const orgId = parseInt(urlParams.get('orgId')) || 1;
@@ -752,6 +762,7 @@
     // ── Student details come from the account (the server uses the account, not these boxes) ──
     const YEAR_NAMES = ['', '1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year', '6th Year'];
     (async function loadProfile() {
+      if (isGuest() || isStaff()) return; // nobody to load: the page shows why instead
       try {
         const res = await fetch(`${API_BASE}/auth/me`, {
           headers: { 'Authorization': `Bearer ${localStorage.getItem('sors_token')}` }
@@ -829,7 +840,7 @@
           showError('❌ ' + (data.message || 'An error occurred. Please check your inputs and try again.'));
         }
       } catch (err) {
-        showError('❌ Could not connect to the server. Please make sure the backend is running and try again.');
+        showError('❌ Could not reach the server. Check your internet connection and try again.');
         console.error(err);
       } finally {
         submitBtn.disabled = false;

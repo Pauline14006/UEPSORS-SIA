@@ -262,7 +262,7 @@
     } catch (err) {
       document.getElementById('pageContent').innerHTML = `
         <div class="error-state">
-          Failed to load organization. Make sure the backend is running on port 8080.
+          Could not load this organization. Check your internet connection, then reload the page.
         </div>`;
     }
   }
@@ -283,11 +283,13 @@
 
     document.getElementById('pageContent').innerHTML = `
       <div class="org-header-card">
-        <img src="${org.logoUrl}" alt="${org.name}" class="org-logo" onerror="this.src='imgs/logo.png'">
+        <img src="${escapeHtml(org.logoUrl || '')}" alt="${escapeHtml(org.name)}" class="org-logo" onerror="this.src='imgs/logo.png'">
         <div class="org-info">
-          <span class="org-category">${org.category || 'Organization'}</span>
-          <div class="org-name">${org.name}</div>
-          <a href="register.html?orgId=${org.id}" class="register-btn">Apply to Join</a>
+          <span class="org-category">${escapeHtml(org.category || 'Organization')}</span>
+          <div class="org-name">${escapeHtml(org.name)}</div>
+          ${isStaff()
+            ? '<p style="margin:12px 0 0;font-size:13px;opacity:0.85;">Only student accounts can apply to join.</p>'
+            : `<a href="register.html?orgId=${org.id}" class="register-btn">Apply to Join</a>`}
         </div>
       </div>
 

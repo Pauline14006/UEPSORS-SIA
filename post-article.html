@@ -628,7 +628,7 @@ async function loadMyArticles() {
     `).join('');
   } catch (err) {
     document.getElementById('articlesList').innerHTML = `
-      <div class="empty-state">❌ Could not load articles. Make sure the backend is running.</div>`;
+      <div class="empty-state">❌ Could not load articles. Check your internet connection, then reload the page.</div>`;
   }
 }
 

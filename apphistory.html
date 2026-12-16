@@ -601,7 +601,10 @@
     // ── Auto-fill from localStorage ──
     const saved = localStorage.getItem('sors_studentNumber');
     const studentNumber = localStorage.getItem('sors_studentNumber');
-      if (!studentNumber) {
+      if (isStaff()) {
+        showResults(wrongAccountBox('My Applications is for students',
+          "You're signed in as " + staffLabel() + ". Officer and admin accounts review applications instead of sending them."));
+      } else if (!studentNumber) {
         showResults(`<div class="error-state">⚠️ You're not logged in. <a href="login.html">Sign in</a> to view your applications.</div>`);
       } else {
         fetchHistory();
@@ -664,7 +667,7 @@
         `);
 
       } catch (err) {
-        showResults(`<div class="error-state">❌ Could not connect to the server. Make sure the backend is running and try again.</div>`);
+        showResults(`<div class="error-state">❌ Could not reach the server. Check your internet connection, then reload the page.</div>`);
         console.error(err);
       }
     }
