@@ -53,8 +53,8 @@ img, video { max-width: 100%; }
   .events-container { gap: 20px !important; }
   .event-card { min-width: 0 !important; width: calc(100vw - 72px) !important; max-width: 380px !important; }
   .scroll-arrow { font-size: 30px; padding: 6px; }
-  .left-arrow { left: 0; }
-  .right-arrow { right: 0; }
+  .left-arrow { left: 4px; }
+  .right-arrow { right: 4px; }
   .search-bar, .search-row { flex-wrap: wrap; }
 
   /* Admin stats: two cards per row instead of one tall column */
@@ -67,10 +67,15 @@ img, video { max-width: 100%; }
   .article-actions { flex: 1 1 100%; justify-content: flex-end; }
 
   /* Organization details page */
-  .page { padding: 0 14px !important; margin-top: 28px !important; max-width: 100% !important; box-sizing: border-box; }
+  .page { padding: 0 20px !important; margin-top: 28px !important; max-width: 100% !important; box-sizing: border-box; }
   .officers-list li { overflow-wrap: anywhere; }
   .org-header-card, .section-card { padding: 22px 18px !important; }
   .officers-list li { font-weight: 500 !important; }
+
+  /* Long reading pages (Regulations, events): left-aligned text reads better than justified on a
+     narrow screen, where justification leaves wide gaps between words */
+  .article p, .article-body p { text-align: left !important; hyphens: auto; }
+  .article { font-size: 16.5px !important; line-height: 1.8 !important; }
 
   /* Footer links wrap instead of running off the side */
   .footer-links-group { justify-content: center; }
