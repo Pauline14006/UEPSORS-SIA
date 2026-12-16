@@ -42,15 +42,19 @@ class TC15_NewsTest extends IntegrationTestBase {
     void newestFirstByPublishedDate() throws Exception {
         mvc.perform(get("/api/articles"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(3))
-                .andExpect(jsonPath("$[0].title").value(org.hamcrest.Matchers.startsWith("Kasaysayan sa UEP")))
-                .andExpect(jsonPath("$[0].publishedAt").value(org.hamcrest.Matchers.startsWith("2025-11-17")))
-                .andExpect(jsonPath("$[0].organizationName").value("The Pillar"))
-                .andExpect(jsonPath("$[1].organizationName").value("Balangaw"))
-                .andExpect(jsonPath("$[2].publishedAt").value(org.hamcrest.Matchers.startsWith("2025-10-30")));
+                .andExpect(jsonPath("$.length()").value(6))
+                .andExpect(jsonPath("$[0].title").value("Two Years Later, and We Are Still Waiting"))
+                .andExpect(jsonPath("$[0].publishedAt").value(org.hamcrest.Matchers.startsWith("2026-12-08")))
+                .andExpect(jsonPath("$[0].organizationName").value("Balangaw"))
+                .andExpect(jsonPath("$[0].sourceUrl").value(org.hamcrest.Matchers.startsWith("https://www.facebook.com/")))
+                .andExpect(jsonPath("$[3].title").value(org.hamcrest.Matchers.startsWith("Kasaysayan sa UEP")))
+                .andExpect(jsonPath("$[3].organizationName").value("The Pillar"))
+                .andExpect(jsonPath("$[5].publishedAt").value(org.hamcrest.Matchers.startsWith("2025-10-30")));
 
         mvc.perform(get("/api/articles/organization/" + orgId("The Pillar")))
                 .andExpect(jsonPath("$.length()").value(2));
+        mvc.perform(get("/api/articles/organization/" + orgId("Balangaw")))
+                .andExpect(jsonPath("$.length()").value(4));
     }
 
     @Test
