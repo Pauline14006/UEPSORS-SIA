@@ -1,0 +1,100 @@
+/* ============================================================
+   UEP SORS — Phone and small-tablet layout
+   Loaded last on every page by sors.js, so these rules win over
+   each page's own <style> block. Desktop layout is unchanged.
+   ============================================================ */
+
+img, video { max-width: 100%; }
+
+/* Footer links on the admin, PIO and article pages (the class had no styles, so links showed blue) */
+.footer-links-group { display: flex; gap: 12px 32px; flex-wrap: wrap; }
+.footer-links-group a { font-size: 13px; color: rgba(255,255,255,0.6); text-decoration: none; transition: color 0.2s; }
+.footer-links-group a:hover { color: #FFD700; }
+
+@media (max-width: 768px) {
+
+  /* ── Headers: logo + title + Log Out; the ☰ menu holds the page links ── */
+  .admin-navbar, .role-navbar, .pio-navbar { height: 60px; padding-right: 14px !important; gap: 10px; }
+  .admin-nav-links, .role-nav-links, .admin-badge, .role-badge { display: none !important; }
+  .pio-nav-actions .pio-nav-btn:not(:last-child) { display: none; }
+  .admin-nav-title, .role-nav-title, .pio-brand-text { font-size: 14px !important; line-height: 1.2; white-space: nowrap; }
+  .pio-brand-text span { font-size: 11px; }
+  .admin-nav-right, .role-nav-right, .pio-nav-actions { gap: 8px; flex-shrink: 0; }
+  .admin-logout, .role-logout, .pio-nav-btn { padding: 7px 14px !important; font-size: 12px !important; white-space: nowrap; }
+
+  /* Student and guest header: keep the three links on one line */
+  .navbar { padding-right: 14px !important; gap: 10px; }
+  .nav-links { gap: 14px !important; }
+  .nav-links a { font-size: 12px !important; white-space: nowrap; }
+  #sors-user-indicator { flex-shrink: 0; }
+  #sors-user-indicator span { display: none; }
+
+  /* ── Page bodies ── */
+  .page-wrap { padding: 0 14px !important; margin: 24px auto !important; min-width: 0; max-width: 100% !important; box-sizing: border-box; }
+  .form-card, .articles-card, .section-card, .controls-card, .admin-section, .card {
+    padding: 20px !important;
+  }
+  .page-hero, .page-header, .admin-hero, .pio-hero { padding-left: 18px !important; padding-right: 18px !important; }
+  .page-hero h1, .page-header h1, .admin-hero h1, .pio-hero h1, .hero-title {
+    font-size: clamp(24px, 7vw, 32px) !important; overflow-wrap: anywhere;
+  }
+  h1, h2, h3 { overflow-wrap: break-word; }
+
+  /* Grids that assumed a desktop width */
+  .applicants-grid, .detail-grid, .grid-2, .form-row, .app-details { grid-template-columns: 1fr !important; }
+  .controls-card select, .controls-card input { min-width: 0 !important; width: 100%; }
+  .controls-card { flex-wrap: wrap; }
+
+  /* ── Home page (dashboard.html) ── */
+  .hero-content { padding-left: 20px !important; padding-right: 20px !important; }
+  .hero-content h1 { font-size: clamp(24px, 7.5vw, 34px) !important; overflow-wrap: break-word; }
+  .section-header h2 { white-space: normal !important; font-size: 24px !important; padding: 0 14px !important; text-align: center; }
+  .events-wrapper { padding: 0 36px !important; }
+  .events-container { gap: 20px !important; }
+  .event-card { min-width: 0 !important; width: calc(100vw - 72px) !important; max-width: 380px !important; }
+  .scroll-arrow { font-size: 30px; padding: 6px; }
+  .left-arrow { left: 0; }
+  .right-arrow { right: 0; }
+  .search-bar, .search-row { flex-wrap: wrap; }
+
+  /* Admin stats: two cards per row instead of one tall column */
+  .stats-row { grid-template-columns: repeat(2, 1fr) !important; gap: 12px !important; }
+  .stat-card { padding: 18px 16px !important; }
+
+  /* Published-articles list: buttons move under the text */
+  .article-item { flex-wrap: wrap; align-items: flex-start !important; }
+  .article-info { flex: 1 1 160px; min-width: 0; }
+  .article-actions { flex: 1 1 100%; justify-content: flex-end; }
+
+  /* Organization details page */
+  .page { padding: 0 14px !important; margin-top: 28px !important; max-width: 100% !important; box-sizing: border-box; }
+  .officers-list li { overflow-wrap: anywhere; }
+  .org-header-card, .section-card { padding: 22px 18px !important; }
+  .officers-list li { font-weight: 500 !important; }
+
+  /* Footer links wrap instead of running off the side */
+  .footer-links-group { justify-content: center; }
+  .footer-links { flex-wrap: wrap; gap: 12px 20px; }
+  .footer-links a { overflow-wrap: anywhere; }
+
+  /* Pop-ups fit the screen */
+  .modal, .modal-content, .modal-box, .popup-box { max-width: calc(100vw - 32px) !important; }
+
+  /* Tables scroll inside their card instead of widening the page */
+  table { display: block; max-width: 100%; overflow-x: auto; }
+}
+
+@media (max-width: 420px) {
+  /* Small phones: the logo makes room for the three links (and Sign In for guests) */
+  .navbar .nav-logo { display: none !important; }
+  #sors-user-indicator a { padding: 6px 12px !important; }
+  .admin-nav-title, .role-nav-title { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+  .nav-links { gap: 10px !important; }
+  .nav-links a { font-size: 11.5px !important; }
+}
+
+@media (max-width: 360px) {
+  .nav-links { gap: 8px !important; }
+  .nav-links a { font-size: 11px !important; letter-spacing: 0; }
+  #sors-user-indicator a { padding: 5px 10px !important; font-size: 11px !important; }
+}

@@ -3,6 +3,16 @@
    Handles guest mode, user state, and reaction gating
    ============================================================ */
 
+// ── Phone layout: load mobile.css last so it overrides each page's own styles ──
+(function loadMobileCss() {
+  if (document.getElementById('sors-mobile-css')) return;
+  const link = document.createElement('link');
+  link.id = 'sors-mobile-css';
+  link.rel = 'stylesheet';
+  link.href = 'mobile.css';
+  document.head.appendChild(link);
+})();
+
 // ── User State ──
 function getUser() {
   return localStorage.getItem('sors_user') || 'guest';
@@ -143,7 +153,7 @@ function getSidebarLinks() {
     return [['Dashboard', 'dashboard.html'], ['My Org', 'pio-dashboard.html'], ['Post Article', 'post-article.html']];
   }
   if (role === 'ROLE_EDITOR_IN_CHIEF' || role === 'EDITOR_IN_CHIEF') {
-    return [['Post Article', 'post-article.html']];
+    return [['Home', 'dashboard.html'], ['Post Article', 'post-article.html']];
   }
   return [['Home', 'dashboard.html'], ['Organizations', 'org.html'], ['My Applications', 'apphistory.html']];
 }

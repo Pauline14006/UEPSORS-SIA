@@ -265,7 +265,7 @@
           const since = o.dateElected
             ? ` <span style="color:#888;font-size:0.9em;">(since ${escapeHtml(new Date(o.dateElected).toLocaleDateString('en-PH', { year: 'numeric', month: 'long' }))})</span>`
             : '';
-          return `<li><strong>${escapeHtml(o.position)}:</strong> ${escapeHtml(o.fullName)}${since}</li>`;
+          return `<li><span><strong>${escapeHtml(o.position)}:</strong> ${escapeHtml(o.fullName)}${since}</span></li>`;
         }).join('')
       : (org.officers && org.officers.length > 0
           ? org.officers.map(o => `<li>${escapeHtml(o)}</li>`).join('')
