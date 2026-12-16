@@ -682,8 +682,8 @@
           <input type="password" id="pioPassword" class="detail-value" style="border:2px solid var(--gray-border); border-radius:8px; font-family:'Poppins',sans-serif; font-size:14px; outline:none; cursor:text;" placeholder="Min 8 chars, 1 uppercase, 1 number, 1 special">
         </div>
         <div class="detail-field">
-          <label>Age</label>
-          <input type="number" id="pioAge" class="detail-value" style="border:2px solid var(--gray-border); border-radius:8px; font-family:'Poppins',sans-serif; font-size:14px; outline:none; cursor:text;" placeholder="e.g. 20" min="16" max="60">
+          <label>Birth date</label>
+          <input type="date" id="pioBirthDate" class="detail-value" style="border:2px solid var(--gray-border); border-radius:8px; font-family:'Poppins',sans-serif; font-size:14px; outline:none; cursor:text;" min="1960-01-01">
         </div>
         <div class="detail-field">
           <label>Program</label>
@@ -1262,10 +1262,10 @@ function togglePioForm() {
 // Live feedback on the Create Officer Account form; server field names map to these element ids.
 const PIO_FIELDS = {
   fullName: 'pioFullName', studentId: 'pioStudentId', email: 'pioEmail', password: 'pioPassword',
-  age: 'pioAge', program: 'pioProgram', yearLevel: 'pioYearLevel', organizationId: 'pioOrgId',
+  birthDate: 'pioBirthDate', program: 'pioProgram', yearLevel: 'pioYearLevel', organizationId: 'pioOrgId',
 };
 const pioForm = SorsForm.attach(Object.fromEntries(Object.entries(PIO_FIELDS).map(([rule, id]) => [id, rule])));
-['pioStudentId', 'pioAge'].forEach(id => document.getElementById(id)
+['pioStudentId'].forEach(id => document.getElementById(id)
   .addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, ''); }));
 
 // The officer account of each organization, read from its officer list (position PIO or Editor-in-Chief).
@@ -1326,7 +1326,7 @@ async function createPio() {
   const studentId = document.getElementById('pioStudentId').value.trim();
   const email = document.getElementById('pioEmail').value.trim();
   const password = document.getElementById('pioPassword').value.trim();
-  const age = parseInt(document.getElementById('pioAge').value);
+  const birthDate = document.getElementById('pioBirthDate').value;
   const program = document.getElementById('pioProgram').value.trim();
   const yearLevel = parseInt(document.getElementById('pioYearLevel').value);
   const organizationId = parseInt(document.getElementById('pioOrgId').value);
@@ -1341,7 +1341,7 @@ async function createPio() {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${adminToken}`
       },
-      body: JSON.stringify({ fullName, studentId, age, program, yearLevel, email, password, organizationId })
+      body: JSON.stringify({ fullName, studentId, birthDate, program, yearLevel, email, password, organizationId })
     });
 
     const data = await res.json();
@@ -1354,7 +1354,7 @@ async function createPio() {
       loadOfficerAccounts();
       populatePioOrgDropdown();
       // Clear form
-      ['pioFullName','pioStudentId','pioEmail','pioPassword','pioAge','pioProgram'].forEach(id => {
+      ['pioFullName','pioStudentId','pioEmail','pioPassword','pioBirthDate','pioProgram'].forEach(id => {
         document.getElementById(id).value = '';
       });
       document.getElementById('pioYearLevel').value = '';

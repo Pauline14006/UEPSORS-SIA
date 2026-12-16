@@ -20,13 +20,13 @@ public class OtpCode {
     private String code;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 10)
     private OtpType type;
 
     @Column(nullable = false)
     private LocalDateTime expiresAt;
 
-    @Column(nullable = false)
+    @Column(name = "is_used", nullable = false)
     private Boolean used = false;
 
     @Column(nullable = false)

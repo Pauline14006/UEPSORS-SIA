@@ -275,6 +275,15 @@ const SorsForm = (() => {
     age: v => v === '' ? 'Enter your age'
       : !/^\d+$/.test(v) ? 'Age must be a whole number'
       : +v < 16 ? 'You must be at least 16 years old' : +v > 60 ? 'Age must be 60 or below' : '',
+    // Age is worked out from the birth date (the database stores birth_date, not age).
+    birthDate: v => {
+      if (!v) return 'Enter your birth date';
+      const d = new Date(v + 'T00:00:00'), now = new Date();
+      if (isNaN(d)) return 'Enter a valid birth date';
+      let age = now.getFullYear() - d.getFullYear();
+      if (now < new Date(now.getFullYear(), d.getMonth(), d.getDate())) age--;
+      return age < 16 ? 'You must be at least 16 years old' : age > 60 ? 'Enter a valid birth date' : '';
+    },
     program: v => !v ? 'Choose your program' : '',
     yearLevel: v => !v ? 'Choose your year level' : '',
     email: v => {

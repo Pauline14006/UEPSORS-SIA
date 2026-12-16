@@ -54,7 +54,7 @@ class TC14_OfficerRolesTest extends IntegrationTestBase {
     private ResultActions createOfficer(String studentId, String email, Long orgId) throws Exception {
         return mvc.perform(post("/api/auth/create-officer").header("Authorization", bearer(ADMIN))
                 .contentType(MediaType.APPLICATION_JSON).content("""
-                        {"fullName": "Lara Gomez", "studentId": "%s", "age": 20,
+                        {"fullName": "Lara Gomez", "studentId": "%s", "birthDate": "2006-06-15",
                          "program": "Bachelor of Science in Development Communication", "yearLevel": 2,
                          "email": "%s", "password": "Officer@2026", "organizationId": %d}"""
                         .formatted(studentId, email, orgId)));

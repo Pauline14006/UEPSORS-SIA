@@ -11,6 +11,8 @@ import java.time.LocalDateTime;
 @Setter
 @Entity
 @Table(name = "articles")
+@org.hibernate.annotations.Check(name = "chk_articles_category",
+        constraints = "category IN ('News', 'Event', 'Achievement', 'Announcement')")
 public class Article {
 
     @Id
@@ -23,18 +25,18 @@ public class Article {
     @Column(columnDefinition = "TEXT")
     private String content;
 
-    @Column(length = 100)
+    @Column(nullable = false, length = 20)
     private String category;
 
     @Column(length = 500)
     private String imageUrl;
 
     @ManyToOne
-    @JoinColumn(name = "organization_id")
+    @JoinColumn(name = "organization_id", foreignKey = @ForeignKey(name = "fk_articles_organization"))
     private Organization organization;
 
     @ManyToOne
-    @JoinColumn(name = "author_id")
+    @JoinColumn(name = "author_id", foreignKey = @ForeignKey(name = "fk_articles_author"))
     private User author;
 
     /** When the story was first published: the original post date for stories taken from Facebook. Lists sort by it. */

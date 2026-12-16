@@ -29,7 +29,7 @@ public class AuditLog {
 
     @JsonIgnore
     @ManyToOne
-    @JoinColumn(name = "actor_user_id")
+    @JoinColumn(name = "actor_user_id", foreignKey = @ForeignKey(name = "fk_audit_logs_actor"))
     private User actor;
 
     /** Summary of the change. Personal data is masked before it is stored. */

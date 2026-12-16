@@ -57,7 +57,7 @@ class TC04_ForeignKeyIntegrityTest extends IntegrationTestBase {
         User pio = userRepository.findByEmail("pio@uep.edu.ph").orElseThrow();
         Organization balangaw = pio.getOrganization();
         assertThatThrownBy(() -> {
-            entityManager.persist(new OrganizationOfficer(balangaw, pio, "Treasurer", LocalDateTime.now()));
+            entityManager.persist(new OrganizationOfficer(balangaw, pio, "Treasurer", java.time.LocalDate.now()));
             entityManager.flush();
         })
                 .isInstanceOf(org.hibernate.exception.ConstraintViolationException.class);

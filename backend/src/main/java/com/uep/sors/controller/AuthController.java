@@ -146,6 +146,7 @@ public class AuthController {
         profile.put("email", u.getEmail());
         profile.put("program", u.getProgram());
         profile.put("yearLevel", u.getYearLevel());
+        profile.put("birthDate", u.getBirthDate());
         profile.put("age", u.getAge());
         profile.put("role", u.getRole().name());
         profile.put("organizationName", u.getOrganization() == null ? null : u.getOrganization().getName());

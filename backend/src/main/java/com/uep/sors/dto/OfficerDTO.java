@@ -6,7 +6,7 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /** One officer as shown in the organization directory. */
-public record OfficerDTO(Long userId, String fullName, String position, LocalDateTime dateElected)
+public record OfficerDTO(Long userId, String fullName, String position, java.time.LocalDate dateElected)
         implements Serializable {
 
     public static OfficerDTO from(OrganizationOfficer o) {

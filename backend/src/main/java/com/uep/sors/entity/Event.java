@@ -29,7 +29,7 @@ public class Event {
 
     /** Organizer. Nullable for university-wide events. */
     @ManyToOne
-    @JoinColumn(name = "organization_id")
+    @JoinColumn(name = "organization_id", foreignKey = @ForeignKey(name = "fk_events_organization"))
     private Organization organization;
 
     @Column(nullable = false, updatable = false)
