@@ -147,13 +147,13 @@ function escapeHtml(text) {
 function getSidebarLinks() {
   const role = localStorage.getItem('sors_role') || '';
   if (role === 'ROLE_ADMIN' || role === 'ADMIN') {
-    return [['Home', 'dashboard.html'], ['Applications', 'adminreg.html'], ['My Account', 'account.html']];
+    return [['Home', 'dashboard.html'], ['Applications', 'adminreg.html'], ['News', 'news.html'], ['My Account', 'account.html']];
   }
   // PIOs and the publication's Editor-in-Chief both run one organization, so they share the same menu.
   if (role === 'ROLE_PIO' || role === 'PIO' || role === 'ROLE_EDITOR_IN_CHIEF' || role === 'EDITOR_IN_CHIEF') {
-    return [['Dashboard', 'dashboard.html'], ['My Org', 'pio-dashboard.html'], ['Post Article', 'post-article.html'], ['My Account', 'account.html']];
+    return [['Dashboard', 'dashboard.html'], ['My Org', 'pio-dashboard.html'], ['Post Article', 'post-article.html'], ['News', 'news.html'], ['My Account', 'account.html']];
   }
-  return [['Home', 'dashboard.html'], ['Organizations', 'org.html'], ['My Applications', 'apphistory.html'], ['My Account', 'account.html']];
+  return [['Home', 'dashboard.html'], ['Organizations', 'org.html'], ['News', 'news.html'], ['My Applications', 'apphistory.html'], ['My Account', 'account.html']];
 }
 
 function buildSidebar(fullName) {
@@ -502,4 +502,65 @@ const SorsReading = (function () {
   else auto();
 
   return { enhance };
+})();
+
+
+/* ── Article cards (home page, All Articles, organization pages) ──
+   Styles are in news.css. The byline is the organization that posted the story; the date is
+   when it was first published. A story without a photo shows its organization's logo. */
+const SorsNews = (function () {
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g,
+    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let logos = {};
+  let orgsPromise = null;
+
+  /** Loads the organizations once (for logos and the filters) and returns them. */
+  function loadOrgs() {
+    if (!orgsPromise) {
+      orgsPromise = fetch(SORS_CONFIG.ORGS_API).then(r => r.json()).then(orgs => {
+        orgs = Array.isArray(orgs) ? orgs : [];
+        logos = Object.fromEntries(orgs.map(o => [o.id, o.logoUrl]));
+        return orgs;
+      }).catch(() => []);
+    }
+    return orgsPromise;
+  }
+
+  async function loadArticles() {
+    const res = await fetch(SORS_CONFIG.API_BASE + '/articles');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const list = await res.json();
+    return Array.isArray(list) ? list : [];
+  }
+
+  const date = a => new Date(a.publishedAt || a.createdAt)
+    .toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  const byline = a => a.organizationName || a.authorName || 'UEP SORS';
+  const pillClass = c => 'pill-' + ({ news: 'news', event: 'event', events: 'event', achievement: 'achievement',
+    announcement: 'announcement', announcements: 'announcement' }[String(c || '').toLowerCase()] || 'news');
+  const isImage = u => typeof u === 'string' && /^(https?:\/\/|imgs\/)/i.test(u);
+
+  function excerpt(a) {
+    const first = String(a.content || '').split(/\r?\n/).map(s => s.trim()).find(Boolean) || '';
+    return first.length > 230 ? first.slice(0, 227).replace(/\s+\S*$/, '') + '\u2026' : first;
+  }
+
+  function card(a, featured) {
+    const photo = isImage(a.imageUrl) ? a.imageUrl : null;
+    const src = photo || logos[a.organizationId] || 'imgs/logo.png';
+    const pill = a.category ? `<span class="news-pill ${pillClass(a.category)}">${esc(a.category)}</span>` : '';
+    return `<a class="${featured ? 'news-featured' : 'news-card'}" href="article.html?id=${encodeURIComponent(a.id)}">
+      <div class="news-img${photo ? '' : ' is-logo'}"><img src="${esc(src)}" alt="" loading="lazy"
+        onerror="this.onerror=null;this.src='imgs/logo.png';this.parentElement.classList.add('is-logo')">${featured ? '' : pill}</div>
+      <div class="news-body">
+        ${featured ? `<div class="news-featured-top"><span class="news-eyebrow">Latest story</span>${pill}</div>` : ''}
+        <div class="news-meta">${a.category ? `<span class="news-cat-inline">${esc(a.category)} \u00B7 </span>` : ''}<span class="news-org">${esc(byline(a))}</span> \u00B7 ${esc(date(a))}</div>
+        <h3 class="news-title">${esc(a.title)}</h3>
+        <p class="news-excerpt">${esc(excerpt(a))}</p>
+        <span class="news-more">Read story \u2192</span>
+      </div>
+    </a>`;
+  }
+
+  return { esc, loadOrgs, loadArticles, card, date, byline, pillClass, isImage };
 })();

@@ -32,7 +32,7 @@ public class ArticleService {
     @Cacheable(value = CacheConfig.ARTICLES, unless = "#result.isEmpty()")
     public List<ArticleDTO> getAllArticles() {
         log.info("Cache miss: loading articles from the database");
-        return articleRepository.findAllByOrderByCreatedAtDesc().stream().map(ArticleDTO::from).toList();
+        return articleRepository.findAllByOrderByPublishedAtDesc().stream().map(ArticleDTO::from).toList();
     }
 
     @Transactional(readOnly = true)
@@ -43,19 +43,19 @@ public class ArticleService {
 
     @Transactional(readOnly = true)
     public List<ArticleDTO> getArticlesByCategory(String category) {
-        return articleRepository.findByCategory(category).stream().map(ArticleDTO::from).toList();
+        return articleRepository.findByCategoryOrderByPublishedAtDesc(category).stream().map(ArticleDTO::from).toList();
     }
 
     @Transactional(readOnly = true)
     public List<ArticleDTO> getArticlesByOrganization(Long organizationId) {
-        return articleRepository.findByOrganizationId(organizationId).stream().map(ArticleDTO::from).toList();
+        return articleRepository.findByOrganizationIdOrderByPublishedAtDesc(organizationId).stream().map(ArticleDTO::from).toList();
     }
 
     @Transactional(readOnly = true)
     public List<ArticleDTO> searchArticles(String query) {
         if (query == null || query.isBlank()) return getAllArticles();
         String q = query.trim();
-        return articleRepository.findByTitleContainingIgnoreCaseOrContentContainingIgnoreCase(q, q)
+        return articleRepository.findByTitleContainingIgnoreCaseOrContentContainingIgnoreCaseOrderByPublishedAtDesc(q, q)
                 .stream().map(ArticleDTO::from).toList();
     }
 
@@ -97,6 +97,7 @@ public class ArticleService {
         a.setContent(r.content());
         a.setCategory(r.category());
         a.setImageUrl(r.imageUrl());
+        a.setSourceUrl(r.sourceUrl() == null || r.sourceUrl().isBlank() ? null : r.sourceUrl().trim());
         Long orgId = OfficerScope.target(user, r.organizationId(), "articles");
         a.setOrganization(orgId == null ? null : organizationRepository.findById(orgId)
                 .orElseThrow(() -> new NotFoundException("Organization not found")));

@@ -57,6 +57,10 @@
       margin-top: 24px;
       overflow-wrap: break-word;
     }
+    #article-category { margin-bottom: 14px; }
+    #article-meta .byline-link { color: #131045; font-weight: 600; text-decoration: none; border-bottom: 1px solid #FFD700; }
+    .article-source { font-family: 'Poppins', sans-serif; font-size: 13px; color: #666; margin-top: 28px; padding-top: 16px; border-top: 1px solid #e6e4ee; }
+    .article-source a { color: #131045; font-weight: 700; }
     #status { font-family: 'Poppins', sans-serif; color: #666; }
     @media (max-width: 640px) {
       /* Phones: the article fills the screen instead of sitting in a narrow card */
@@ -67,6 +71,7 @@
       #article-content { font-size: 17px; line-height: 1.75; }
     }
   </style>
+  <link rel="stylesheet" href="news.css">
   <link rel="stylesheet" href="sidebar.css" id="sors-sidebar-css">
   <link rel="stylesheet" href="mobile.css" id="sors-mobile-css">
 </head>
@@ -86,13 +91,15 @@
   </header>
 
   <main class="article-page">
-    <a href="dashboard.html" class="back-link">&larr; Back to Home</a>
+    <a href="news.html" class="back-link">&larr; All Articles</a>
     <p id="status">Loading...</p>
     <article id="article" hidden>
+      <span id="article-category" class="news-pill" hidden></span>
       <h1 id="article-title"></h1>
       <p id="article-meta"></p>
       <img id="article-image" alt="" hidden style="max-width:100%;">
       <div id="article-content"></div>
+      <p id="article-source" class="article-source" hidden></p>
     </article>
   </main>
 
@@ -137,21 +144,38 @@
         document.title = (a.title || 'Article') + ' - UEP SORS';
         document.getElementById('article-title').textContent = a.title || '';
 
-        let dateText = '';
-        if (a.createdAt) {
-          const d = new Date(a.createdAt);
-          if (!isNaN(d)) {
-            dateText = d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-          }
+        if (a.category) {
+          const tag = document.getElementById('article-category');
+          tag.textContent = a.category;
+          tag.className = 'news-pill ' + SorsNews.pillClass(a.category);
+          tag.hidden = false;
         }
-        document.getElementById('article-meta').textContent =
-          [a.authorName ? 'By ' + a.authorName : '', dateText].filter(Boolean).join(' \u2022 ');
+
+        // Byline: the organization that posted the story (linked to its page), the date it was
+        // first published, and "via Facebook" when it was first posted there.
+        const meta = document.getElementById('article-meta');
+        const fromFacebook = /^https?:\/\/([a-z0-9-]+\.)*(facebook\.com|fb\.com|fb\.watch)\//i.test(a.sourceUrl || '');
+        const by = document.createElement(a.organizationId ? 'a' : 'span');
+        by.textContent = SorsNews.byline(a);
+        if (a.organizationId) { by.href = 'orgdetails.html?id=' + encodeURIComponent(a.organizationId); by.className = 'byline-link'; }
+        meta.replaceChildren('By ', by, ' \u2022 ' + SorsNews.date(a) + (fromFacebook ? ' \u2022 via Facebook' : ''));
+
+        if (a.sourceUrl && /^https?:\/\//i.test(a.sourceUrl)) {
+          const source = document.getElementById('article-source');
+          const link = document.createElement('a');
+          link.href = a.sourceUrl;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          link.textContent = 'View original post \u2197';
+          source.replaceChildren('Originally posted by ' + SorsNews.byline(a) + (fromFacebook ? ' on Facebook' : '') + ' \u00B7 ', link);
+          source.hidden = false;
+        }
         // Each line the writer typed becomes its own paragraph, so posts are not one block of text.
         document.getElementById('article-content').innerHTML = String(a.content || '')
           .split(/\r?\n/).map(line => line.trim()).filter(Boolean)
           .map(line => '<p>' + escapeHtml(line) + '</p>').join('');
 
-        if (a.imageUrl && /^https?:\/\//i.test(a.imageUrl)) {
+        if (SorsNews.isImage(a.imageUrl)) {
           const img = document.getElementById('article-image');
           img.src = a.imageUrl;
           img.hidden = false;

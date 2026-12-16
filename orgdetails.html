@@ -192,6 +192,14 @@
       .org-name { font-size: 24px; }
     }
   </style>
+  <link rel="stylesheet" href="news.css">
+  <style>
+    .org-news-grid { gap: 16px; }
+    .org-news-grid .news-title { font-size: 17px; }
+    .org-news-all { display: inline-block; margin-top: 16px; font-size: 14px; font-weight: 700; color: var(--navy); text-decoration: none; }
+    .org-news-all:hover { color: #b8860b; }
+    .org-news-all[hidden] { display: none; }
+  </style>
   <link rel="stylesheet" href="sidebar.css" id="sors-sidebar-css">
   <link rel="stylesheet" href="mobile.css" id="sors-mobile-css">
 </head>
@@ -294,6 +302,12 @@
         </ul>
       </div>
 
+      <div class="section-card" id="org-news" hidden>
+        <h2 class="section-title">📰 Latest from ${escapeHtml(org.name)}</h2>
+        <div class="news-grid org-news-grid" id="org-news-grid"></div>
+        <a class="org-news-all" id="org-news-all" href="news.html?org=${encodeURIComponent(org.id)}">See all articles from ${escapeHtml(org.name)} →</a>
+      </div>
+
       <div class="section-card">
         <h2 class="section-title">🤝 Be Part of ${org.name}</h2>
         <div class="committees-grid">
@@ -322,6 +336,19 @@
     `;
 
     document.title = `${org.name} — UEP SORS`;
+    loadOrgNews(org);
+  }
+
+  // Up to three of the organization's newest articles; the section stays hidden when it has none.
+  async function loadOrgNews(org) {
+    try {
+      const [res] = await Promise.all([fetch(`${SORS_CONFIG.API_BASE}/articles/organization/${encodeURIComponent(org.id)}`), SorsNews.loadOrgs()]);
+      const articles = res.ok ? await res.json() : [];
+      if (!Array.isArray(articles) || !articles.length) return;
+      document.getElementById('org-news-grid').innerHTML = articles.slice(0, 3).map(a => SorsNews.card(a)).join('');
+      document.getElementById('org-news-all').hidden = articles.length <= 3;
+      document.getElementById('org-news').hidden = false;
+    } catch (e) { /* the page works without its news */ }
   }
 
   if (id) {
