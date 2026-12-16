@@ -42,9 +42,9 @@ public class BrevoEmailClient {
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
-        headers.set("api-key", apiKey);
+        headers.set("api-key", apiKey.trim());
         Map<String, Object> body = Map.of(
-                "sender", Map.of("name", "UEP SORS", "email", senderEmail),
+                "sender", Map.of("name", "UEP SORS", "email", senderEmail.trim()),
                 "to", List.of(Map.of("email", message.to())),
                 "subject", message.subject(),
                 "htmlContent", message.html());
