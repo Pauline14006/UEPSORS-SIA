@@ -147,15 +147,15 @@ function escapeHtml(text) {
 function getSidebarLinks() {
   const role = localStorage.getItem('sors_role') || '';
   if (role === 'ROLE_ADMIN' || role === 'ADMIN') {
-    return [['Home', 'dashboard.html'], ['Applications', 'adminreg.html']];
+    return [['Home', 'dashboard.html'], ['Applications', 'adminreg.html'], ['My Account', 'account.html']];
   }
   if (role === 'ROLE_PIO' || role === 'PIO') {
-    return [['Dashboard', 'dashboard.html'], ['My Org', 'pio-dashboard.html'], ['Post Article', 'post-article.html']];
+    return [['Dashboard', 'dashboard.html'], ['My Org', 'pio-dashboard.html'], ['Post Article', 'post-article.html'], ['My Account', 'account.html']];
   }
   if (role === 'ROLE_EDITOR_IN_CHIEF' || role === 'EDITOR_IN_CHIEF') {
-    return [['Home', 'dashboard.html'], ['Post Article', 'post-article.html']];
+    return [['Home', 'dashboard.html'], ['Post Article', 'post-article.html'], ['My Account', 'account.html']];
   }
-  return [['Home', 'dashboard.html'], ['Organizations', 'org.html'], ['My Applications', 'apphistory.html']];
+  return [['Home', 'dashboard.html'], ['Organizations', 'org.html'], ['My Applications', 'apphistory.html'], ['My Account', 'account.html']];
 }
 
 function buildSidebar(fullName) {
@@ -351,7 +351,7 @@ const SorsForm = (() => {
     entries.forEach(f => { if (typeof f.name === 'string') form[f.name] = f.el; });
 
     function check(f) {
-      if (f.el.disabled || f.el.readOnly) return true;
+      if (f.el.disabled || f.el.readOnly || !f.el.isConnected) return true;
       const message = f.rule(f.el.value, form);
       let extra = null;
       if (!message && f.name === 'email') {
