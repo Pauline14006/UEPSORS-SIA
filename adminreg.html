@@ -887,6 +887,13 @@ function isAdminToken(token) {
 
 function showAdminLogin() {
   document.getElementById('adminLoginModal').classList.add('show');
+  // Signed in as a student or officer: explain why they are asked to sign in again.
+  if (isStaff() ? getUser() !== 'admin' : !isGuest()) {
+    const who = isStudent() ? 'a student' : staffLabel();
+    const err = document.getElementById('adminLoginError');
+    err.textContent = "You're signed in as " + who + '. This page is for the administrator only.';
+    err.style.display = 'block';
+  }
 }
 
 // ── Admin Login ──
@@ -1064,7 +1071,7 @@ async function loadOrganizations() {
   } catch (err) {
     select.innerHTML = '<option value="all">All organizations</option>';
     resetStats();
-    showMsg('❌ Could not load the organizations. Check that the server is running, then reload the page.', 'error');
+    showMsg('❌ Could not load the organizations. Check your internet connection, then reload the page.', 'error');
   }
 }
 

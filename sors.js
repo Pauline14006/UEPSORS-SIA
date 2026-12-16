@@ -26,6 +26,68 @@ function isStudent() {
   return getUser() === 'student';
 }
 
+// Signed in, but as an officer (PIO or Editor-in-Chief) or the admin: they run organizations, they don't apply to them.
+function isStaff() {
+  return !isGuest() && !isStudent();
+}
+
+// "a PIO", "The Pillar's Editor-in-Chief", "the administrator": for messages such as "You're signed in as ..."
+function staffLabel() {
+  const role = (localStorage.getItem('sors_role') || '').replace('ROLE_', '');
+  return { ADMIN: 'the administrator', PIO: 'a PIO', EDITOR_IN_CHIEF: "The Pillar's Editor-in-Chief" }[role] || 'an officer';
+}
+
+// The page each kind of account starts on.
+function homePage() {
+  const role = (localStorage.getItem('sors_role') || '').replace('ROLE_', '');
+  if (role === 'ADMIN') return 'adminreg.html';
+  if (role === 'PIO' || role === 'EDITOR_IN_CHIEF') return 'pio-dashboard.html';
+  return 'dashboard.html';
+}
+
+// A friendly box for "this page is for another kind of account" (safe text only).
+function wrongAccountBox(title, message) {
+  return '<div style="max-width:560px;margin:40px auto;padding:32px;background:#fff;border-radius:16px;'
+    + 'box-shadow:0 4px 20px rgba(0,0,0,0.06);text-align:center;font-family:inherit;">'
+    + '<div style="font-size:40px;margin-bottom:8px;">🔒</div>'
+    + '<h2 style="margin:0 0 10px;color:#131045;">' + escapeHtml(title) + '</h2>'
+    + '<p style="margin:0 0 22px;color:#555;line-height:1.6;">' + escapeHtml(message) + '</p>'
+    + '<a href="' + homePage() + '" style="display:inline-block;padding:12px 28px;background:#FFD700;color:#131045;'
+    + 'border-radius:999px;font-weight:700;text-decoration:none;">Go to my dashboard</a></div>';
+}
+
+// ── Slow server notice ──
+// The free hosting plan puts the server to sleep when nobody uses it; the first request then takes up to a
+// minute. Instead of a page that seems stuck, say what is happening whenever a request takes over 3 seconds.
+(function slowServerNotice() {
+  if (!window.fetch || window.__sorsSlowNotice) return;
+  window.__sorsSlowNotice = true;
+  const realFetch = window.fetch.bind(window);
+  let pending = 0, timer = null, box = null;
+  function show() {
+    timer = null;
+    if (box || pending === 0 || !document.body) return;
+    box = document.createElement('div');
+    box.setAttribute('role', 'status');
+    box.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:10000;max-width:92vw;'
+      + 'background:#131045;color:#fff;padding:12px 20px;border-radius:999px;font-size:14px;'
+      + 'box-shadow:0 6px 24px rgba(0,0,0,0.25);border:2px solid #FFD700;text-align:center;';
+    box.textContent = '⏳ Waking up the server… the first visit after a quiet while can take up to a minute.';
+    document.body.appendChild(box);
+  }
+  function done() {
+    pending = Math.max(0, pending - 1);
+    if (pending > 0) return;
+    if (timer) { clearTimeout(timer); timer = null; }
+    if (box) { box.remove(); box = null; }
+  }
+  window.fetch = function () {
+    pending++;
+    if (!timer && !box) timer = setTimeout(show, 3000);
+    return realFetch.apply(window, arguments).then(r => { done(); return r; }, e => { done(); throw e; });
+  };
+})();
+
 // Gumagawa ng login link na may ?redirect= para bumalik sa kasalukuyang page
 function loginUrl() {
   const page = window.location.pathname.split('/').pop() || 'dashboard.html';
