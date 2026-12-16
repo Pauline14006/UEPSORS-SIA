@@ -54,12 +54,12 @@ class TC10_EndToEndTest extends IntegrationTestBase {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"reviewNotes\":\"Welcome aboard\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("APPROVED"))
-                .andExpect(jsonPath("$.data.reviewedByName").value("Test PIO"));
+                .andExpect(jsonPath("$.data.reviewedByName").value("Maria Santos"));
 
         List<AuditLog> audit = auditLogRepository.findByEntityTypeAndEntityId("APPLICATION", applicationId);
         assertThat(audit).singleElement().satisfies(a -> {
             assertThat(a.getEventType()).isEqualTo("APPLICATION_APPROVED");
-            assertThat(a.getActorName()).isEqualTo("Test PIO");
+            assertThat(a.getActorName()).isEqualTo("Maria Santos");
         });
 
         ArgumentCaptor<EmailMessage> sent = ArgumentCaptor.forClass(EmailMessage.class);

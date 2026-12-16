@@ -258,9 +258,18 @@
   }
 
   function renderOrg(org) {
-    const officersList = org.officers && org.officers.length > 0
-      ? org.officers.map(o => `<li>${o}</li>`).join('')
-      : '<li>No officers listed.</li>';
+    // Officer names come from user accounts, so they are escaped before being shown.
+    const details = org.officerDetails || [];
+    const officersList = details.length > 0
+      ? details.map(o => {
+          const since = o.dateElected
+            ? ` <span style="color:#888;font-size:0.9em;">(since ${escapeHtml(new Date(o.dateElected).toLocaleDateString('en-PH', { year: 'numeric', month: 'long' }))})</span>`
+            : '';
+          return `<li><span><strong>${escapeHtml(o.position)}:</strong> ${escapeHtml(o.fullName)}${since}</span></li>`;
+        }).join('')
+      : (org.officers && org.officers.length > 0
+          ? org.officers.map(o => `<li>${escapeHtml(o)}</li>`).join('')
+          : '<li>No officers listed.</li>');
 
     document.getElementById('pageContent').innerHTML = `
       <div class="org-header-card">

@@ -44,18 +44,17 @@ public class Organization {
     public void setLogoUrl(String logoUrl) { this.logoUrl = logoUrl; }
     public List<OrganizationOfficer> getOfficers() { return officers; }
 
-    /** Replaces the officer list, keeping the bidirectional link consistent. */
-    public void setOfficerNames(List<String> names) {
-        officers.clear();
-        if (names == null) return;
-        for (String n : names) {
-            if (n != null && !n.isBlank()) {
-                officers.add(new OrganizationOfficer(this, n.trim()));
-            }
-        }
+    /** Adds an officer, keeping the bidirectional link consistent. */
+    public void addOfficer(User user, String position, java.time.LocalDateTime dateElected) {
+        officers.add(new OrganizationOfficer(this, user, position, dateElected));
     }
 
+    public void clearOfficers() {
+        officers.clear();
+    }
+
+    /** Display text for each officer, for example "President: Ana Reyes". */
     public List<String> getOfficerNames() {
-        return officers.stream().map(OrganizationOfficer::getOfficerName).toList();
+        return officers.stream().map(OrganizationOfficer::getDisplayName).toList();
     }
 }
