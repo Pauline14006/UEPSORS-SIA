@@ -149,7 +149,7 @@ public class DataInitializer implements CommandLineRunner {
         u.setFullName(name);
         u.setStudentId(studentId);
         u.setAge(21);
-        u.setProgram(role == Role.STUDENT || role == Role.PIO ? "BSIT" : "Administration");
+        u.setProgram(role == Role.STUDENT || role == Role.PIO ? "Bachelor of Science in Information Technology" : "Administration");
         u.setYearLevel(3);
         u.setEmail(email);
         u.setPassword(passwordEncoder.encode(password));

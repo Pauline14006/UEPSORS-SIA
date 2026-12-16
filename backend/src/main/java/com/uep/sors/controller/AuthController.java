@@ -1,7 +1,11 @@
 package com.uep.sors.controller;
 
 import com.uep.sors.dto.*;
+import com.uep.sors.entity.User;
+import com.uep.sors.exception.FieldValidationException;
+import com.uep.sors.security.CurrentUser;
 import com.uep.sors.service.AuthService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -14,13 +18,16 @@ import java.util.Map;
 @CrossOrigin(origins = "*")
 public class AuthController {
     private final AuthService authService;
+    private final CurrentUser currentUser;
 
     // ─── Register Step 1 ───────────────────────────────────
     @PostMapping("/register")
-    public ResponseEntity<?> register(@RequestBody RegisterRequest request) {
+    public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request) {
         try {
             String message = authService.register(request);
             return ResponseEntity.ok(Map.of("success", true, "message", message));
+        } catch (FieldValidationException e) {
+            throw e; // answered with the field it belongs to
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", e.getMessage()));
         }
@@ -100,12 +107,28 @@ public class AuthController {
     // ─── Create PIO (Editor in Chief only) ─────────────────
     @PostMapping("/create-pio")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> createPio(@RequestBody CreatePioRequest request) {
+    public ResponseEntity<?> createPio(@Valid @RequestBody CreatePioRequest request) {
         try {
             String message = authService.createPio(request);
             return ResponseEntity.ok(Map.of("success", true, "message", message));
+        } catch (FieldValidationException e) {
+            throw e;
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", e.getMessage()));
         }
+    }
+
+    // ─── My profile (fills the application form) ─────────
+    @GetMapping("/me")
+    public ApiResponse<Map<String, Object>> me() {
+        User u = currentUser.get();
+        java.util.Map<String, Object> profile = new java.util.LinkedHashMap<>();
+        profile.put("fullName", u.getFullName());
+        profile.put("studentId", u.getStudentId());
+        profile.put("email", u.getEmail());
+        profile.put("program", u.getProgram());
+        profile.put("yearLevel", u.getYearLevel());
+        profile.put("role", u.getRole().name());
+        return new ApiResponse<>(true, "Profile retrieved", profile);
     }
 }

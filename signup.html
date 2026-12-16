@@ -353,15 +353,16 @@
         </div>
         <div class="form-group">
           <label for="studentId">Student ID</label>
-          <input type="text" id="studentId" placeholder="e.g. 123456" maxlength="6">
+          <input type="text" id="studentId" placeholder="e.g. 123456" maxlength="6" inputmode="numeric" autocomplete="off">
         </div>
       </div>
 
+      <div class="form-group">
+        <label for="program">Program</label>
+        <select id="program"><option value="">Select your program</option></select>
+      </div>
+
       <div class="form-row">
-        <div class="form-group">
-          <label for="program">Program</label>
-          <input type="text" id="program" placeholder="e.g. Computer Science">
-        </div>
         <div class="form-group">
           <label for="yearLevel">Year Level</label>
           <select id="yearLevel">
@@ -374,17 +375,16 @@
             <option value="6">6th Year</option>
           </select>
         </div>
-      </div>
-
-      <div class="form-row">
         <div class="form-group">
           <label for="age">Age</label>
-          <input type="number" id="age" placeholder="e.g. 20" min="16" max="60">
+          <input type="text" id="age" placeholder="e.g. 20" maxlength="2" inputmode="numeric">
         </div>
-        <div class="form-group">
-          <label for="email">Email Address</label>
-          <input type="email" id="email" placeholder="your@email.com">
-        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" placeholder="your@email.com" autocomplete="email">
+        <p class="password-hint">Your login code will be sent here, so use an email you can open.</p>
       </div>
 
       <div class="form-group">
@@ -450,22 +450,29 @@
     document.getElementById(id).style.display = 'none';
   }
 
+  // Live feedback on every field; the same rules run on the server.
+  const signupForm = SorsForm.attach({
+    fullName: 'fullName', studentId: 'studentId', program: 'program', yearLevel: 'yearLevel',
+    age: 'age', email: 'email', password: 'password', confirmPassword: 'confirmPassword',
+  });
+  SorsForm.loadPrograms(document.getElementById('program'));
+  // Digits only in the student ID and age boxes.
+  ['studentId', 'age'].forEach(id => document.getElementById(id)
+    .addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, ''); }));
+
   async function submitRegistration() {
     hideError('error-msg');
 
-    const fullName = document.getElementById('fullName').value.trim();
+    if (!signupForm.validate()) return;
+
+    const fullName = document.getElementById('fullName').value.trim().replace(/\s+/g, ' ');
     const studentId = document.getElementById('studentId').value.trim();
-    const program = document.getElementById('program').value.trim();
+    const program = document.getElementById('program').value;
     const yearLevel = parseInt(document.getElementById('yearLevel').value);
     const age = parseInt(document.getElementById('age').value);
-    const email = document.getElementById('email').value.trim();
+    const email = document.getElementById('email').value.trim().toLowerCase();
     const password = document.getElementById('password').value;
     const confirmPassword = document.getElementById('confirmPassword').value;
-
-    if (!fullName || !studentId || !program || !yearLevel || !age || !email || !password || !confirmPassword) {
-      showError('error-msg', 'Please fill in all fields.');
-      return;
-    }
 
     const btn = document.getElementById('registerBtn');
     btn.disabled = true;
@@ -481,7 +488,10 @@
       const data = await res.json();
 
       if (!res.ok || !data.success) {
-        showError('error-msg', data.message || 'Registration failed. Please try again.');
+        // Mark the fields the server rejected; only show the top banner for other problems.
+        if (!signupForm.showServer(data.errors)) {
+          showError('error-msg', data.message || 'Registration failed. Please try again.');
+        }
         return;
       }
 

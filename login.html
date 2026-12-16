@@ -250,8 +250,8 @@
       <p class="subtitle">Sign in to your student account</p>
 
       <div class="form-group">
-        <label for="studentId">Student ID</label>
-        <input type="text" id="studentId" name="studentId" placeholder="Enter your student ID number">
+        <label for="studentId">Student ID or Email</label>
+        <input type="text" id="studentId" name="studentId" placeholder="6-digit student ID or your email" autocomplete="username">
       </div>
 
       <div class="form-group">
@@ -264,6 +264,7 @@
         </div>
       </div>
 
+      <div id="login-error" class="sors-field-error" role="alert" style="display:none;margin:-6px 0 14px;"></div>
       <button class="login-btn" onclick="loginAsStudent()">Sign In</button>
 
 
@@ -294,13 +295,22 @@
         window.location.href = 'dashboard.html';
       }
     }
+    // Live feedback: each box turns red with a short reason; checked again on Sign In.
+    const loginForm = SorsForm.attach({ studentId: 'loginId', password: 'loginPassword' });
+    ['studentId', 'password'].forEach(id => document.getElementById(id)
+      .addEventListener('keydown', e => { if (e.key === 'Enter') loginAsStudent(); }));
+
+    function showLoginError(message) {
+      const box = document.getElementById('login-error');
+      box.textContent = message || '';
+      box.style.display = message ? 'flex' : 'none';
+    }
+
     async function loginAsStudent() {
+      showLoginError('');
+      if (!loginForm.validate()) return;
       const studentId = document.getElementById('studentId').value.trim();
-      const password = document.getElementById('password').value.trim();
-      if (!studentId || !password) {
-        alert('Please enter your Student ID and password.');
-        return;
-      }
+      const password = document.getElementById('password').value;
 
       const btn = document.querySelector('.login-btn');
       btn.disabled = true;
@@ -316,7 +326,16 @@
         const data = await res.json();
 
         if (!res.ok || !data.success) {
-          alert(data.message || 'Invalid credentials. Please try again.');
+          const msg = data.message || '';
+          if (/verify/i.test(msg)) {
+            loginForm.show('studentId', 'This account is not verified yet. Finish sign-up with the code we emailed you');
+          } else if (/invalid/i.test(msg)) {
+            // The server does not say which one is wrong (so accounts cannot be guessed): mark both.
+            loginForm.show('studentId', 'Check your student ID or email');
+            loginForm.show('password', 'Wrong student ID/email or password');
+          } else {
+            showLoginError(msg || 'Could not sign in. Please try again.');
+          }
           return;
         }
 
@@ -342,7 +361,7 @@
         showOtpStep();
 
       } catch (err) {
-        alert('Could not connect to the server. Make sure the backend is running.');
+        showLoginError('Could not connect to the server. Check your internet and try again.');
       } finally {
         btn.disabled = false;
         btn.textContent = 'Sign In';
@@ -369,7 +388,7 @@
               font-size:28px; font-weight:700; text-align:center;
               letter-spacing:12px; color:#131045; outline:none;
             "
-            oninput="this.value=this.value.replace(/\s/g,''); this.style.borderColor = this.value.length === 6 ? '#FFD700' : '#e2e2e8'"
+            oninput="this.value=this.value.replace(/\D/g,''); this.classList.remove('sors-invalid'); document.getElementById('otp-error').style.display='none'; this.style.borderColor = this.value.length === 6 ? '#FFD700' : '#e2e2e8'"
           >
         </div>
 
@@ -392,8 +411,9 @@
 
       if (!/^\d{6}$/.test(otp)) {
         const err = document.getElementById('otp-error');
-        err.textContent = 'Please enter a valid 6-digit code.';
+        err.textContent = 'Enter the 6-digit code from your email.';
         err.style.display = 'block';
+        document.getElementById('otpInput').classList.add('sors-invalid');
         return;
       }
 
@@ -414,6 +434,7 @@
           const err = document.getElementById('otp-error');
           err.textContent = data.message || 'Invalid or expired code. Try again.';
           err.style.display = 'block';
+          document.getElementById('otpInput').classList.add('sors-invalid');
           btn.disabled = false;
           btn.textContent = 'Verify & Sign In';
           return;
@@ -435,7 +456,9 @@
         goAfterLogin(role);
 
       } catch (err) {
-        alert('Could not connect to the server.');
+        const box = document.getElementById('otp-error');
+        box.textContent = 'Could not connect to the server. Check your internet and try again.';
+        box.style.display = 'block';
         btn.disabled = false;
         btn.textContent = 'Verify & Sign In';
       }
@@ -450,9 +473,13 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, type: 'LOGIN' })
         });
-        alert('OTP resent! Check your email.');
+        const note = document.getElementById('otp-error');
+        note.textContent = 'A new code was sent. Check your email (and the Spam folder).';
+        note.style.cssText += ';display:block;background:#f0fdf4;border-color:#86efac;color:#166534;';
       } catch (err) {
-        alert('Could not resend OTP.');
+        const note = document.getElementById('otp-error');
+        note.textContent = 'Could not resend the code. Check your internet and try again.';
+        note.style.display = 'block';
       }
     }
 
