@@ -577,10 +577,17 @@
       .controls-card { flex-direction: column; align-items: stretch; }
       .admin-navbar { padding: 0 20px; }
       .page-wrap { padding: 0 16px; }
+      /* Officer table: three columns that fit a phone, no sideways scrolling */
+      .officer-table { table-layout: fixed; }
+      .officer-table th, .officer-table td { padding: 8px 6px; overflow-wrap: anywhere; }
+      .officer-table th:nth-child(1) { width: 42%; }
+      .officer-table th:nth-child(2) { width: 26%; }
+      .officer-role { white-space: normal; }
     }
   </style>
   <link rel="stylesheet" href="sidebar.css" id="sors-sidebar-css">
   <link rel="stylesheet" href="mobile.css" id="sors-mobile-css">
+  <link rel="icon" type="image/png" href="imgs/logo.png">
 </head>
 <body>
 
@@ -651,6 +658,10 @@
     <div class="stat-card">
       <div class="stat-label">Rejected</div>
       <div class="stat-value" id="statRejected">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Withdrawn</div>
+      <div class="stat-value" id="statWithdrawn">—</div>
     </div>
   </div>
 
@@ -724,7 +735,7 @@
   <div class="controls-card">
     <label for="orgSelect">Filter by Organization:</label>
     <select id="orgSelect" onchange="loadApplicants()">
-      <option value="">-- Select Organization --</option>
+      <option value="all">All organizations</option>
     </select>
   </div>
 
@@ -1033,91 +1044,90 @@ function adminLogout() {
 }
 
 // ── Load Organizations ──
+// Organizations, kept for the "All organizations" view.
+let adminOrgs = [];
+
 async function loadOrganizations() {
+  const select = document.getElementById('orgSelect');
   try {
     const res = await fetch(ORGS_API);
-    const orgs = await res.json();
-    const select = document.getElementById('orgSelect');
-    select.innerHTML = '<option value="">-- Select Organization --</option>';
-    orgs.forEach(org => {
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    adminOrgs = await res.json();
+    select.innerHTML = '<option value="all">All organizations</option>';
+    adminOrgs.forEach(org => {
       const option = document.createElement('option');
       option.value = org.id;
       option.textContent = org.name;
       select.appendChild(option);
     });
+    loadApplicants();
   } catch (err) {
-    const select = document.getElementById('orgSelect');
-    select.innerHTML = '<option value="">-- Select Organization --</option>';
-    [1,2,3].forEach(i => {
-      const option = document.createElement('option');
-      option.value = i;
-      option.textContent = `Organization ${i}`;
-      select.appendChild(option);
-    });
+    select.innerHTML = '<option value="all">All organizations</option>';
+    resetStats();
+    showMsg('❌ Could not load the organizations. Check that the server is running, then reload the page.', 'error');
   }
 }
 
-// ── Load Applicants ──
+// ── Load Applicants ── one organization, or every organization at once ("all")
 async function loadApplicants() {
-  const orgId = document.getElementById('orgSelect').value;
-  if (!orgId) {
-    document.getElementById('applicantsContainer').innerHTML = '';
-    resetStats();
-    return;
-  }
-
-  showMsg('⏳ Loading applicants...', 'loading');
-
-  try {
-    const res = await fetch(`${API_BASE}/applications/organization/${orgId}`, {
-      headers: { 'Authorization': `Bearer ${localStorage.getItem('sors_admin_token')}` }
-    });
+  const orgId = document.getElementById('orgSelect').value || 'all';
+  const headers = { 'Authorization': `Bearer ${localStorage.getItem('sors_admin_token')}` };
+  const fetchOrg = async id => {
+    const res = await fetch(`${API_BASE}/applications/organization/${id}`, { headers });
     const data = await res.json();
-    clearMsg();
+    if (!res.ok || !data.success) throw new Error(data.message || 'HTTP ' + res.status);
+    return data.data || [];
+  };
 
-    if (data.success && data.data) {
-      displayApplicants(data.data);
-      updateStats(data.data);
-    } else {
-      document.getElementById('applicantsContainer').innerHTML = `
-        <div class="empty-state"><h3>No applicants found</h3><p>No one has applied to this organization yet.</p></div>`;
-      resetStats();
-    }
+  showMsg('⏳ Loading applications...', 'loading');
+  try {
+    const ids = orgId === 'all' ? adminOrgs.map(o => o.id) : [orgId];
+    const lists = await Promise.all(ids.map(fetchOrg));
+    const applicants = lists.flat().sort((x, y) => new Date(y.submittedAt) - new Date(x.submittedAt));
+    clearMsg();
+    displayApplicants(applicants, orgId === 'all');
+    updateStats(applicants);
   } catch (err) {
-    showMsg('❌ Error loading applicants: ' + err.message, 'error');
+    resetStats();
+    document.getElementById('applicantsContainer').innerHTML = '';
+    showMsg('❌ Error loading applications: ' + escapeHtml(err.message), 'error');
   }
 }
 
 function updateStats(applicants) {
+  const count = status => applicants.filter(a => a.status === status).length;
   document.getElementById('statTotal').textContent = applicants.length;
-  document.getElementById('statPending').textContent = applicants.filter(a => a.status === 'PENDING').length;
-  document.getElementById('statApproved').textContent = applicants.filter(a => a.status === 'APPROVED').length;
-  document.getElementById('statRejected').textContent = applicants.filter(a => a.status === 'REJECTED').length;
+  document.getElementById('statPending').textContent = count('PENDING');
+  document.getElementById('statApproved').textContent = count('APPROVED');
+  document.getElementById('statRejected').textContent = count('REJECTED');
+  document.getElementById('statWithdrawn').textContent = count('WITHDRAWN');
 }
 
 function resetStats() {
-  ['statTotal','statPending','statApproved','statRejected'].forEach(id => {
+  ['statTotal','statPending','statApproved','statRejected','statWithdrawn'].forEach(id => {
     document.getElementById(id).textContent = '—';
   });
 }
 
-function displayApplicants(applicants) {
+function displayApplicants(applicants, showOrg) {
   const container = document.getElementById('applicantsContainer');
   if (applicants.length === 0) {
-    container.innerHTML = `
-      <div class="empty-state"><h3>No applicants yet</h3><p>No one has applied to this organization yet.</p></div>`;
+    container.innerHTML = showOrg
+      ? `<div class="empty-state"><h3>No applications yet</h3><p>No student has applied to any organization yet.</p></div>`
+      : `<div class="empty-state"><h3>No applicants yet</h3><p>No one has applied to this organization yet.</p></div>`;
     return;
   }
 
   container.innerHTML = applicants.map(app => `
-    <div class="applicant-card" onclick="viewApplicant(${app.id})">
+    <div class="applicant-card" onclick="viewApplicant(${Number(app.id)})">
       <div class="card-header">
-        <div class="card-name">${app.fullName}</div>
-        <span class="status-badge ${app.status.toLowerCase()}">${app.status}</span>
+        <div class="card-name">${escapeHtml(app.fullName)}</div>
+        <span class="status-badge ${escapeHtml(app.status.toLowerCase())}">${escapeHtml(app.status)}</span>
       </div>
-      <div class="card-info">🎓 <span>${app.studentNumber}</span></div>
-      <div class="card-info">📧 <span>${app.email}</span></div>
-      <div class="card-info">📱 <span>${app.contactNumber}</span></div>
+      ${showOrg ? `<div class="card-info">🏛️ <span>${escapeHtml(app.organizationName)}</span></div>` : ''}
+      <div class="card-info">🎓 <span>${escapeHtml(app.studentNumber)}</span></div>
+      <div class="card-info">📧 <span>${escapeHtml(app.email)}</span></div>
+      <div class="card-info">📱 <span>${escapeHtml(app.contactNumber)}</span></div>
       <div class="card-info">📅 <span>${new Date(app.submittedAt).toLocaleDateString('en-PH', {year:'numeric',month:'long',day:'numeric'})}</span></div>
     </div>
   `).join('');
