@@ -10,6 +10,16 @@ services:
         sync: false
       - key: BREVO_SENDER_EMAIL
         sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: RABBITMQ_URL
+        sync: false
+      - key: SEED_STUDENT_EMAIL
+        sync: false
+      - key: SEED_PIO_EMAIL
+        sync: false
+      - key: DEMO_SKIP_OTP_EMAILS
+        sync: false
     disk:
       name: sors-data
       mountPath: /app/data
