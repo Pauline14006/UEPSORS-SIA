@@ -4,6 +4,7 @@ import com.uep.sors.entity.*;
 import com.uep.sors.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -29,6 +30,13 @@ public class DataInitializer implements CommandLineRunner {
     private final EventRepository eventRepository;
     private final ArticleRepository articleRepository;
     private final PasswordEncoder passwordEncoder;
+
+    /** Real inboxes for the live demo (Render erases the database on every restart, so they are re-created here). */
+    @Value("${SEED_STUDENT_EMAIL:student@uep.edu.ph}")
+    private String seedStudentEmail;
+
+    @Value("${SEED_PIO_EMAIL:pio@uep.edu.ph}")
+    private String seedPioEmail;
 
     @Override
     @Transactional
@@ -80,9 +88,9 @@ public class DataInitializer implements CommandLineRunner {
         user("System Administrator", "000000", "admin@uep.edu.ph", "Admin@1234", Role.ADMIN, null);
         User editor = user("Editor in Chief", "000001", "editorinchief@uep.edu.ph", "Editor@1234",
                 Role.EDITOR_IN_CHIEF, balangaw);
-        User pio = user("Test PIO", "240124", "pio@uep.edu.ph", "Pio@12345", Role.PIO, balangaw);
+        User pio = user("Test PIO", "240124", seedPioEmail.trim().toLowerCase(), "Pio@12345", Role.PIO, balangaw);
         user("Red Cross PIO", "240125", "pio.redcross@uep.edu.ph", "Pio@12345", Role.PIO, redCross);
-        user("Test Student", "240123", "student@uep.edu.ph", "Student@1234", Role.STUDENT, null);
+        user("Test Student", "240123", seedStudentEmail.trim().toLowerCase(), "Student@1234", Role.STUDENT, null);
         User student2 = user("Ana Dimaculangan", "240126", "student2@uep.edu.ph", "Student@1234", Role.STUDENT, null);
 
         application(student2, balangaw, ApplicationStatus.PENDING, null, null);
