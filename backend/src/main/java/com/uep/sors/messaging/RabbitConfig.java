@@ -11,6 +11,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import javax.net.ssl.SSLContext;
 import java.net.URI;
 
 /**
@@ -25,8 +26,19 @@ import java.net.URI;
 public class RabbitConfig {
 
     @Bean
-    public ConnectionFactory rabbitConnectionFactory(@Value("${RABBITMQ_URL}") String url) {
-        CachingConnectionFactory factory = new CachingConnectionFactory(URI.create(url.trim()));
+    public ConnectionFactory rabbitConnectionFactory(@Value("${RABBITMQ_URL}") String url) throws Exception {
+        String trimmed = url.trim();
+        boolean tls = trimmed.regionMatches(true, 0, "amqps://", 0, 8);
+        com.rabbitmq.client.ConnectionFactory rabbit = new com.rabbitmq.client.ConnectionFactory();
+        // The client's own amqps handling trusts any certificate, so parse the URL as plain amqp
+        // and add TLS with certificate and host name verification ourselves.
+        rabbit.setUri(tls ? "amqp://" + trimmed.substring(8) : trimmed);
+        if (tls) {
+            if (URI.create(trimmed).getPort() < 0) rabbit.setPort(5671);
+            rabbit.useSslProtocol(SSLContext.getDefault());
+            rabbit.enableHostnameVerification();
+        }
+        CachingConnectionFactory factory = new CachingConnectionFactory(rabbit);
         factory.setConnectionTimeout(5000);
         return factory;
     }
