@@ -7,8 +7,9 @@ import java.util.List;
 
 @Repository
 public interface ArticleRepository extends JpaRepository<Article, Long> {
-    List<Article> findByCategory(String category);
-    List<Article> findByOrganizationId(Long organizationId);
-    List<Article> findAllByOrderByCreatedAtDesc();
-    List<Article> findByTitleContainingIgnoreCaseOrContentContainingIgnoreCase(String title, String content);
+    // Newest first, by the date each story was first published.
+    List<Article> findByCategoryOrderByPublishedAtDesc(String category);
+    List<Article> findByOrganizationIdOrderByPublishedAtDesc(Long organizationId);
+    List<Article> findAllByOrderByPublishedAtDesc();
+    List<Article> findByTitleContainingIgnoreCaseOrContentContainingIgnoreCaseOrderByPublishedAtDesc(String title, String content);
 }

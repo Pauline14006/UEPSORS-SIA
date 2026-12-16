@@ -5,11 +5,18 @@ import com.uep.sors.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -35,6 +42,7 @@ public class DataInitializer implements CommandLineRunner {
     private final EventRepository eventRepository;
     private final ArticleRepository articleRepository;
     private final PasswordEncoder passwordEncoder;
+    private final ObjectMapper objectMapper;
 
     /** Real inboxes for the live demo (Render erases the database on every restart, so they are re-created here). */
     @Value("${SEED_STUDENT_EMAIL:student@uep.edu.ph}")
@@ -96,7 +104,7 @@ public class DataInitializer implements CommandLineRunner {
         // One officer account per organization (organization_officers lists them with their position).
         User editor = officer("Juan Dela Cruz", "240127", "editorinchief@uep.edu.ph", "Editor@1234",
                 Role.EDITOR_IN_CHIEF, pillar, elected);
-        User pio = officer("Maria Santos", "240124", seedPioEmail.trim().toLowerCase(), "Pio@12345", Role.PIO, balangaw, elected);
+        officer("Maria Santos", "240124", seedPioEmail.trim().toLowerCase(), "Pio@12345", Role.PIO, balangaw, elected);
         officer("Mark Lopez", "240125", "pio.redcross@uep.edu.ph", "Pio@12345", Role.PIO, redCross, elected);
         String[][] pios = {
                 {"1", "Bea Flores", "upao"}, {"2", "Joshua Garcia", "cmo"}, {"4", "Kyla Ramirez", "esanas"},
@@ -135,10 +143,7 @@ public class DataInitializer implements CommandLineRunner {
         event("Balangaw General Assembly", "Meeting for members and new applicants.", "UEP Hostel Function Hall", now.plusDays(12), balangaw);
         event("Blood Letting Drive", "Annual blood donation drive.", "UEP Medical Center", now.plusDays(16), redCross);
 
-        article("UEP SORS is now live", "Students can now browse and apply to every organization online.",
-                "News", editor, null);
-        article("How to apply to an organization", "Log in, open an organization, and press Apply while registration is open.",
-                "Guide", pio, balangaw);
+        seedArticles(editor, orgs);
         log.info("Demo data inserted: {} organizations", orgs.size());
     }
 
@@ -213,13 +218,35 @@ public class DataInitializer implements CommandLineRunner {
         eventRepository.save(e);
     }
 
-    private void article(String title, String content, String category, User author, Organization org) {
-        Article a = new Article();
-        a.setTitle(title);
-        a.setContent(content);
-        a.setCategory(category);
-        a.setAuthor(author);
-        a.setOrganization(org);
-        articleRepository.save(a);
+    /**
+     * News stories from seed/articles.json: stories the organizations first posted (most on their
+     * official Facebook pages), kept word for word with their original date and a link back to the post.
+     * They are saved under the Editor-in-Chief's account and belong to the organization that posted them.
+     */
+    private void seedArticles(User editor, List<Organization> orgs) {
+        try (InputStream in = new ClassPathResource("seed/articles.json").getInputStream()) {
+            List<SeedArticle> items = objectMapper.readValue(in, new TypeReference<>() { });
+            for (SeedArticle s : items) {
+                Article a = new Article();
+                a.setTitle(s.title());
+                a.setContent(s.content());
+                a.setCategory(s.category());
+                a.setImageUrl(s.imageUrl());
+                a.setSourceUrl(s.sourceUrl());
+                a.setPublishedAt(s.publishedOn().atTime(8, 0));
+                a.setAuthor(editor);
+                a.setOrganization(s.organization() == null ? null : orgs.stream()
+                        .filter(o -> o.getName().equals(s.organization())).findFirst()
+                        .orElseThrow(() -> new IllegalStateException("seed/articles.json: unknown organization " + s.organization())));
+                articleRepository.save(a);
+            }
+            log.info("Seeded {} news articles", items.size());
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not read seed/articles.json", e);
+        }
     }
+
+    /** One entry of seed/articles.json. */
+    record SeedArticle(String organization, String title, String category, LocalDate publishedOn,
+                       String sourceUrl, String imageUrl, String content) { }
 }

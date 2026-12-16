@@ -37,6 +37,15 @@ public class Article {
     @JoinColumn(name = "author_id")
     private User author;
 
+    /** When the story was first published: the original post date for stories taken from Facebook. Lists sort by it. */
+    @Column(name = "published_at", nullable = false)
+    @org.hibernate.annotations.ColumnDefault("CURRENT_TIMESTAMP")
+    private LocalDateTime publishedAt;
+
+    /** Link to the original post (for example on the organization’s Facebook page); null for stories written here. */
+    @Column(name = "source_url", length = 500)
+    private String sourceUrl;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -47,6 +56,9 @@ public class Article {
     protected void onCreate() {
         createdAt = LocalDateTime.now();
         updatedAt = createdAt;
+        if (publishedAt == null) {
+            publishedAt = createdAt;
+        }
     }
 
     @PreUpdate

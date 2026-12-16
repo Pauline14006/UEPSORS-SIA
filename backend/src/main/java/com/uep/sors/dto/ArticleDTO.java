@@ -8,7 +8,8 @@ import java.time.LocalDateTime;
 /** Read model for articles. authorName is joined from users through author_id. */
 public record ArticleDTO(Long id, String title, String content, String category, String imageUrl,
                          Long organizationId, String organizationName, Long authorId, String authorName,
-                         LocalDateTime createdAt, LocalDateTime updatedAt) implements Serializable {
+                         LocalDateTime createdAt, LocalDateTime updatedAt, LocalDateTime publishedAt,
+                         String sourceUrl) implements Serializable {
 
     public static ArticleDTO from(Article a) {
         return new ArticleDTO(a.getId(), a.getTitle(), a.getContent(), a.getCategory(), a.getImageUrl(),
@@ -16,6 +17,6 @@ public record ArticleDTO(Long id, String title, String content, String category,
                 a.getOrganization() == null ? null : a.getOrganization().getName(),
                 a.getAuthor() == null ? null : a.getAuthor().getId(),
                 a.getAuthor() == null ? null : a.getAuthor().getFullName(),
-                a.getCreatedAt(), a.getUpdatedAt());
+                a.getCreatedAt(), a.getUpdatedAt(), a.getPublishedAt(), a.getSourceUrl());
     }
 }

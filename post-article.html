@@ -445,10 +445,10 @@
       <label for="articleCategory">Category *</label>
       <select id="articleCategory">
         <option value="">-- Select Category --</option>
-        <option value="Campus News">Campus News</option>
-        <option value="Org News">Org News</option>
-        <option value="Events">Events</option>
-        <option value="Announcements">Announcements</option>
+        <option value="News">News</option>
+        <option value="Event">Event</option>
+        <option value="Achievement">Achievement</option>
+        <option value="Announcement">Announcement</option>
       </select>
     </div>
 
@@ -468,6 +468,12 @@
           Enter an image URL above to preview
         </div>
       </div>
+    </div>
+
+    <div class="form-group">
+      <label for="articleSource">Original post link (optional)</label>
+      <input type="url" id="articleSource" placeholder="https://www.facebook.com/...">
+      <p class="form-hint">If this story was first posted on your Facebook page, paste the post's link. The article will credit it and link back to it.</p>
     </div>
 
     <div class="form-group">
@@ -614,7 +620,7 @@ async function loadMyArticles() {
           <div class="article-meta-text">By ${a.authorName || 'Unknown'} · ${new Date(a.createdAt).toLocaleDateString('en-PH', {year:'numeric', month:'long', day:'numeric'})}</div>
         </div>
         <div class="article-actions">
-          <button class="btn-edit" onclick="editArticle(${a.id}, '${encodeURIComponent(a.title)}', '${encodeURIComponent(a.content)}', '${a.category}', '${a.imageUrl || ''}', ${a.organizationId || 'null'})">Edit</button>
+          <button class="btn-edit" onclick="editArticle(${a.id}, '${encodeURIComponent(a.title)}', '${encodeURIComponent(a.content)}', '${a.category}', '${a.imageUrl || ''}', ${a.organizationId || 'null'}, '${encodeURIComponent(a.sourceUrl || '')}')">Edit</button>
           <button class="btn-del" onclick="deleteArticle(${a.id})">Delete</button>
         </div>
       </div>
@@ -648,6 +654,7 @@ async function submitArticle() {
     content,
     category,
     imageUrl: imageUrl || null,
+    sourceUrl: document.getElementById('articleSource').value.trim() || null,
     authorName: studentName,
     organizationId: (currentRole === 'ROLE_PIO' || currentRole === 'PIO') ? currentOrgId
       : (document.getElementById('articlePostFor').value ? Number(document.getElementById('articlePostFor').value) : null)
@@ -684,8 +691,9 @@ async function submitArticle() {
   }
 }
 
-function editArticle(id, title, content, category, imageUrl, organizationId) {
+function editArticle(id, title, content, category, imageUrl, organizationId, sourceUrl) {
   editingArticleId = id;
+  document.getElementById('articleSource').value = decodeURIComponent(sourceUrl || '');
   if (isEditor()) document.getElementById('articlePostFor').value = organizationId ? String(organizationId) : '';
   document.getElementById('articleTitle').value = decodeURIComponent(title);
   document.getElementById('articleContent').value = decodeURIComponent(content);
@@ -724,6 +732,7 @@ function clearForm() {
   document.getElementById('articleContent').value = '';
   document.getElementById('articleCategory').value = '';
   document.getElementById('articleImage').value = '';
+  document.getElementById('articleSource').value = '';
   document.getElementById('imagePreview').innerHTML = `
     <div class="image-preview-placeholder"><span>🖼️</span>Enter an image URL above to preview</div>`;
   document.getElementById('formTitle').textContent = '✍️ Write New Article';

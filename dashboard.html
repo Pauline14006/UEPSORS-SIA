@@ -211,6 +211,7 @@
       .hero-content { padding-left: 32px; }
     }
   </style>
+  <link rel="stylesheet" href="news.css">
   <link rel="stylesheet" href="sidebar.css" id="sors-sidebar-css">
   <link rel="stylesheet" href="mobile.css" id="sors-mobile-css">
 </head>
@@ -245,18 +246,16 @@
     <div class="yellow-line-right"></div>
   </div>
 
-  <form class="search-bar" id="search-form">
-    <input type="search" id="search-input" placeholder="Search articles..." aria-label="Search articles">
+  <!-- Searching opens the All Articles page with the results -->
+  <form class="search-bar" id="search-form" action="news.html" method="get">
+    <input type="search" name="q" id="search-input" placeholder="Search articles..." aria-label="Search articles">
     <button type="submit">SEARCH</button>
   </form>
 
-  <div class="events-wrapper">
-    <div class="scroll-arrow left-arrow">&#10094;</div>
-    <div class="scroll-arrow right-arrow">&#10095;</div>
-
-    <div class="events-container" id="events-container">
-      <p style="padding:0 32px;">Loading articles...</p>
-    </div>
+  <div class="news-wrap">
+    <div id="news-featured"></div>
+    <div class="news-grid" id="news-grid"><p class="news-empty">Loading articles…</p></div>
+    <div class="news-actions"><a class="btn-news" href="news.html">View all articles →</a></div>
   </div>
 </section>
 
@@ -291,80 +290,25 @@
   <div class="footer-bottom">Copyright © 2025 University of Eastern Philippines</div>
 </footer>
 
-<script>
-  const scrollContainer = document.querySelector('.events-container');
-  const leftArrow = document.querySelector('.left-arrow');
-  const rightArrow = document.querySelector('.right-arrow');
-  rightArrow.addEventListener('click', () => { scrollContainer.scrollLeft += 400; });
-  leftArrow.addEventListener('click', () => { scrollContainer.scrollLeft -= 400; });
-</script>
-
 <script src="config.js"></script>
 <script src="sors.js"></script>
 <script>
-  window.addEventListener('DOMContentLoaded', () => {
-    const container = document.getElementById('events-container');
-    const form = document.getElementById('search-form');
-    const input = document.getElementById('search-input');
-    if (!container) return;
-
-    const esc = (value) => String(value ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-
-    const showMessage = (text) => {
-      container.innerHTML = '<p style="padding:0 32px;">' + esc(text) + '</p>';
-    };
-
-    const render = (articles, emptyText, isSearch) => {
-      if (!Array.isArray(articles) || articles.length === 0) {
-        showMessage(emptyText);
+  // Recent Articles: the newest story as a large card, then the next six in a grid.
+  (async () => {
+    const featured = document.getElementById('news-featured');
+    const grid = document.getElementById('news-grid');
+    try {
+      const [articles] = await Promise.all([SorsNews.loadArticles(), SorsNews.loadOrgs()]);
+      if (!articles.length) {
+        grid.innerHTML = '<p class="news-empty">No articles yet. Check back soon.</p>';
         return;
       }
-
-      const list = isSearch ? articles : articles.slice(0, 6);
-container.innerHTML = list.map(article => `
-        <a href="article.html?id=${encodeURIComponent(article.id)}" class="event-card-link">
-          <div class="event-card">
-            <img src="${esc(article.imageUrl || 'imgs/logo.png')}" alt="${esc(article.title)}" onerror="this.src='imgs/logo.png'">
-            <div class="event-content">
-              <h3>${esc(article.title)}</h3>
-              <div class="date-line"></div>
-              <span>${esc(new Date(article.createdAt || article.publishedAt || Date.now()).toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric' }))}</span>
-            </div>
-          </div>
-        </a>
-      `).join('');
-    };
-
-    const load = async (query) => {
-      const url = query
-        ? `${SORS_CONFIG.API_BASE}/articles/search?q=${encodeURIComponent(query)}`
-        : `${SORS_CONFIG.API_BASE}/articles`;
-
-      showMessage(query ? 'Searching...' : 'Loading articles...');
-
-      try {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const articles = await res.json();
-        render(articles, query ? 'No articles found.' : 'No articles yet.', Boolean(query));
-      } catch (e) {
-        console.error('Failed to load articles', e);
-        showMessage(query ? 'Search is not available right now.' : 'Unable to load articles right now.');
-      }
-    };
-
-    form.addEventListener('submit', (event) => {
-      event.preventDefault();
-      load(input.value.trim());
-    });
-
-    load('');
-  });
+      featured.innerHTML = SorsNews.card(articles[0], true);
+      grid.innerHTML = articles.slice(1, 7).map(a => SorsNews.card(a)).join('');
+    } catch (e) {
+      grid.innerHTML = '<p class="news-empty">Articles could not be loaded right now. Please refresh the page.</p>';
+    }
+  })();
 </script>
 
 </body>

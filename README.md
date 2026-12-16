@@ -47,7 +47,8 @@ TC-01 to TC-11 cover login with OTP, RBAC, JWT and bcrypt, foreign key integrity
 the DLQ with a mocked Brevo API, caching, the registration window and duplicate rules, an
 end-to-end apply-and-approve flow, and log masking. TC-12 covers field-by-field input
 validation, TC-13 the My Account page, and TC-14 the officer roles (one officer account per
-organization, Editor-in-Chief only for the publication, each officer limited to their own organization).
+organization, Editor-in-Chief only for the publication, each officer limited to their own organization), and TC-15 the news articles (original
+publish dates, newest first, and the optional link back to the original Facebook post).
 
 ## Demo accounts
 
