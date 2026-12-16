@@ -160,12 +160,16 @@ function getSidebarLinks() {
 
 function buildSidebar(fullName) {
   if (document.getElementById('sors-sidebar')) return;
-    if (!document.getElementById('sors-sidebar-css')) {
+  // Pages link sidebar.css in their <head>. If one does not, load it first and build the
+  // menu only once it has arrived, so the menu never shows unstyled on page load.
+  if (!document.getElementById('sors-sidebar-css')) {
     const link = document.createElement('link');
     link.id = 'sors-sidebar-css';
     link.rel = 'stylesheet';
     link.href = 'sidebar.css';
+    link.onload = link.onerror = () => buildSidebar(fullName);
     document.head.appendChild(link);
+    return;
   }
   document.body.classList.add('sors-has-menu');
   const page = window.location.pathname.split('/').pop() || 'dashboard.html';
