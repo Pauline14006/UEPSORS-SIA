@@ -654,7 +654,8 @@
 
           <div class="field full">
             <label for="previousExperience">Previous organization experience (optional)</label>
-            <textarea id="previousExperience" placeholder="List any organizations you've joined before..."></textarea>
+            <textarea id="previousExperience" placeholder="List any organizations you've joined before..." maxlength="2000"></textarea>
+            <div class="char-hint"><span id="experienceCount">0</span> / 2000</div>
           </div>
         </div>
       </div>
@@ -742,6 +743,9 @@
     });
     document.getElementById('skills').addEventListener('input', function () {
       document.getElementById('skillsCount').textContent = this.value.length;
+    });
+    document.getElementById('previousExperience').addEventListener('input', function () {
+      document.getElementById('experienceCount').textContent = this.value.length;
     });
 
     // ── Student details come from the account (the server uses the account, not these boxes) ──
